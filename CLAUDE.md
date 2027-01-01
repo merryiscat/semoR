@@ -85,8 +85,9 @@ app/src/main/java/com/semo/alarm/
 ### 알람이 울리는 길
 1. `NotificationAlarmManager`가 `setExactAndAllowWhileIdle`로 다음 시각을 예약하고, 그 시각을 SharedPreferences(`alarm_triggers`)에
    적는다. 스누즈는 적지 않는다
-2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작하고, 이어서 울린 예약의 기록을 지우고 요일 반복의 다음 시각을
-   예약한다. 기준은 예약에 실린 울릴 시각과 지금 가운데 늦은 쪽이다. 서비스가 제 WakeLock을 잡을 때까지는 시작하는 쪽이 잡은
+2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작한다. 이어서 DB를 읽기 전에 울린 예약의 기록을 지우고
+   (`consumeFiredTrigger`), 요일 반복의 다음 시각을 예약한다. 기준은 예약에 실린 울릴 시각과 지금 가운데 늦은 쪽이고, 울린
+   시각보다 뒤인 예약이 이미 기록에 있으면 덮지 않는다. 서비스가 제 WakeLock을 잡을 때까지는 시작하는 쪽이 잡은
    10초짜리 WakeLock이 CPU를 붙잡는다
 3. `AlarmRingService`(포그라운드 서비스)가 DB에서 켜진 알람인지 보고 소리·진동·알림·해제·스누즈를 맡는다.
    DB를 읽지 못하면 놓치지 않도록 기본값으로 울리고, 서비스 시작이 거부되면 "울리지 못했습니다" 알림을 남긴다
@@ -113,7 +114,8 @@ app/src/main/java/com/semo/alarm/
 - **사용자 카테고리**: "홈트레이닝🏠", "베이킹🧁", "독서📚"처럼 이름을 정해 추가. 카테고리 없는 독립 타이머도 있다
 - **실시간 카운트다운**: 목록과 알림에서 매초 갱신
 - **백그라운드 실행**: `TimerForegroundService`가 카운트다운을, 정확한 알람이 종료 시각을 맡는다
-- **복구**: 프로세스가 죽거나 재부팅해도 끝나는 시각 기록으로 이어 돌리거나 정리한다
+- **복구**: 프로세스가 죽거나 재부팅해도 끝나는 시각 기록(`TimerEndStore`)으로 이어 돌리거나 정리한다. DB의 실행 상태는 기록보다
+  늦게 쓰이므로 둘이 다르면 기록을 믿고, DB에서 지워진 타이머의 기록만 버린다
 - **롱클릭 편집**: 타이머 목록에서 편집 화면으로 이동
 
 ### 3. 수면 체크
@@ -133,7 +135,7 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복의 기준 시각, 예약 되살리기, 타이머 종료·복구(시계 변경과 재부팅 포함),
-  타이머 시작 요청, 리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
+- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복을 걸지와 그 기준 시각, 예약 되살리기, 타이머 종료·복구(시계 변경,
+  재부팅, DB와 기록이 다른 경우 포함), 타이머 시작 요청, 리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
 - `./gradlew build`는 lint 오류로 실패한다
 - 결함을 고치거나 찾으면 `bug-reports.md`를 함께 고친다
