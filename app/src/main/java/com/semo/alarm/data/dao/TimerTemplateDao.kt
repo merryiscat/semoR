@@ -31,6 +31,9 @@ interface TimerTemplateDao {
     @Query("SELECT * FROM timer_templates WHERE id = :id")
     suspend fun getTemplateById(id: Int): TimerTemplate?
     
+    @Query("SELECT * FROM timer_templates WHERE isRunning = 1")
+    suspend fun getRunningTemplates(): List<TimerTemplate>
+    
     @Query("SELECT * FROM timer_templates ORDER BY usageCount DESC LIMIT :limit")
     suspend fun getMostUsedTemplates(limit: Int = 5): List<TimerTemplate>
     

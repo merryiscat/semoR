@@ -43,6 +43,18 @@ class CustomTimerViewModel @Inject constructor(
     // Timer management - TimerForegroundService 사용으로 간소화됨
     private val notificationAlarmManager = NotificationAlarmManager(getApplication())
     
+    init {
+        // 화면 없이 뜬 프로세스에서는 서비스를 띄우지 못해 타이머를 이어 돌리지 못했을 수 있다.
+        // 타이머 화면을 열 때 DB와 실제 상태를 한 번 더 맞춘다.
+        viewModelScope.launch {
+            try {
+                TimerForegroundService.restoreTimers(getApplication(), timerRepository)
+            } catch (e: Exception) {
+                android.util.Log.e("CustomTimerViewModel", "Failed to restore timers", e)
+            }
+        }
+    }
+    
     fun loadTemplatesByCategory(categoryId: Int) {
         viewModelScope.launch {
             try {
@@ -245,6 +257,8 @@ class CustomTimerViewModel @Inject constructor(
     fun deleteTemplate(templateId: Int) {
         viewModelScope.launch {
             try {
+                // 실행 중이면 카운트다운, 진행 알림, 걸어 둔 종료 알람도 함께 멈춘다
+                TimerForegroundService.discardTimer(getApplication(), templateId)
                 timerRepository.deleteTemplate(templateId)
                 // Refresh current template list
                 _templates.value = _templates.value?.filter { it.id != templateId } ?: emptyList()
@@ -353,12 +367,8 @@ class CustomTimerViewModel @Inject constructor(
     }
     
     fun resetTimer(templateId: Int) {
-        // TimerForegroundService 중지
-        val intent = Intent(getApplication(), TimerForegroundService::class.java).apply {
-            action = TimerForegroundService.ACTION_STOP_TIMER
-            putExtra(TimerForegroundService.EXTRA_TIMER_ID, templateId)
-        }
-        getApplication<Application>().startService(intent)
+        // 종료 알람을 취소하고, TimerForegroundService가 돌리고 있으면 중지
+        TimerForegroundService.discardTimer(getApplication(), templateId)
 
         viewModelScope.launch {
             try {

@@ -1,0 +1,218 @@
+package com.semo.alarm.services
+
+import com.semo.alarm.utils.TimerClock
+import com.semo.alarm.utils.TimerEnd
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 끝나는 시각 계산: 남은 시간, 지났는지, 되살릴 때 어떻게 할지.
+ *
+ * 시각은 두 가지로 적는다. elapsed는 부팅 뒤 흐른 시간, wall은 시계 시각이다.
+ */
+class TimerEndCalculationTest {
+
+    private val boot = 7
+
+    private fun clock(elapsed: Long, wall: Long, bootCount: Int = boot) =
+        TimerClock(elapsedMillis = elapsed, wallMillis = wall, bootCount = bootCount)
+
+    // 부팅 뒤 100초, 시계 1,000,000초에 20분 타이머를 시작했다
+    private val startedAt = clock(elapsed = 100_000L, wall = 1_000_000_000L)
+    private val twentyMinutes = 20 * 60 * 1000L
+    private val end = timerEndAfter(startedAt, twentyMinutes, "반숙란")
+
+    // --- 끝나는 시각 ---
+
+    @Test
+    fun endAfter_addsDurationToBothClocks() {
+        assertEquals(
+            TimerEnd(elapsedMillis = 1_300_000L, wallMillis = 1_001_200_000L, bootCount = boot, timerName = "반숙란"),
+            end
+        )
+    }
+
+    // --- 남은 시간 ---
+
+    @Test
+    fun remaining_atStart_isTheWholeDuration() {
+        assertEquals(twentyMinutes, timerRemainingMillis(end, startedAt))
+        assertEquals(1200, timerRemainingSeconds(end, startedAt))
+    }
+
+    @Test
+    fun remaining_sameBoot_followsElapsedTime() {
+        val fiveMinutesLater = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(end, fiveMinutesLater))
+    }
+
+    @Test
+    fun remaining_sameBoot_ignoresClockSetForward() {
+        // 5분 지났는데 시계를 한 시간 앞으로 돌렸다
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L + 3_600_000L)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(end, now))
+        assertFalse(hasTimerEnded(end, now))
+    }
+
+    @Test
+    fun remaining_sameBoot_ignoresClockSetBack() {
+        // 20분이 다 지났는데 시계를 한 시간 뒤로 돌렸다
+        val now = clock(elapsed = 1_300_000L, wall = 1_001_200_000L - 3_600_000L)
+        assertEquals(0L, timerRemainingMillis(end, now))
+        assertTrue(hasTimerEnded(end, now))
+    }
+
+    @Test
+    fun remaining_afterReboot_followsWallClock() {
+        // 시작 5분 뒤 재부팅해서 부팅 뒤 흐른 시간은 30초뿐이다
+        val now = clock(elapsed = 30_000L, wall = 1_000_300_000L, bootCount = boot + 1)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(end, now))
+    }
+
+    @Test
+    fun remaining_afterReboot_doesNotTrustLargerElapsedTime() {
+        // 재부팅 뒤 오래 켜 두어 부팅 뒤 흐른 시간이 끝나는 시각의 값을 넘었어도 시계 시각으로 잰다
+        val now = clock(elapsed = 9_000_000L, wall = 1_000_300_000L, bootCount = boot + 1)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(end, now))
+        assertFalse(hasTimerEnded(end, now))
+    }
+
+    @Test
+    fun remaining_unknownBootCount_followsWallClock() {
+        val unknownEnd = end.copy(bootCount = -1)
+        val now = clock(elapsed = 400_000L, wall = 1_000_600_000L, bootCount = -1)
+        assertEquals(10 * 60 * 1000L, timerRemainingMillis(unknownEnd, now))
+    }
+
+    @Test
+    fun remaining_pastTheEnd_isNegativeByTheTimePassed() {
+        val now = clock(elapsed = 1_300_000L + 4_500L, wall = 1_001_204_500L)
+        assertEquals(-4_500L, timerRemainingMillis(end, now))
+    }
+
+    // --- 남은 초 ---
+
+    @Test
+    fun remainingSeconds_dropsTheFraction() {
+        val now = clock(elapsed = 1_300_000L - 1_999L, wall = 1_001_198_001L)
+        assertEquals(1, timerRemainingSeconds(end, now))
+    }
+
+    @Test
+    fun remainingSeconds_lastSecond_isZero() {
+        val now = clock(elapsed = 1_300_000L - 999L, wall = 1_001_199_001L)
+        assertEquals(0, timerRemainingSeconds(end, now))
+    }
+
+    @Test
+    fun remainingSeconds_pastTheEnd_isZero() {
+        val now = clock(elapsed = 1_300_000L + 60_000L, wall = 1_001_260_000L)
+        assertEquals(0, timerRemainingSeconds(end, now))
+    }
+
+    @Test
+    fun remainingSeconds_hugeValue_doesNotOverflow() {
+        val farEnd = end.copy(elapsedMillis = Long.MAX_VALUE)
+        assertEquals(Int.MAX_VALUE, timerRemainingSeconds(farEnd, startedAt))
+    }
+
+    // --- 지났는지 ---
+
+    @Test
+    fun hasEnded_oneMillisecondBefore_isFalse() {
+        assertFalse(hasTimerEnded(end, clock(elapsed = 1_299_999L, wall = 1_001_199_999L)))
+    }
+
+    @Test
+    fun hasEnded_exactlyAtTheEnd_isTrue() {
+        assertTrue(hasTimerEnded(end, clock(elapsed = 1_300_000L, wall = 1_001_200_000L)))
+    }
+
+    @Test
+    fun hasEnded_afterReboot_usesWallClock() {
+        assertFalse(hasTimerEnded(end, clock(elapsed = 5_000L, wall = 1_001_199_999L, bootCount = boot + 1)))
+        assertTrue(hasTimerEnded(end, clock(elapsed = 5_000L, wall = 1_001_200_000L, bootCount = boot + 1)))
+    }
+
+    // --- 되살리기 ---
+
+    @Test
+    fun recover_withoutEndTime_pauses() {
+        assertEquals(TimerRecovery.Pause, recoverRunningTimer(null, startedAt))
+    }
+
+    @Test
+    fun recover_beforeTheEnd_resumesWithTheTimeLeft() {
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        val recovery = recoverRunningTimer(end, now) as TimerRecovery.Resume
+        assertEquals(900, recovery.remainingSeconds)
+        assertEquals(end, recovery.end)
+    }
+
+    @Test
+    fun recover_afterReboot_rewritesTheEndForTheNewBoot() {
+        val now = clock(elapsed = 30_000L, wall = 1_000_300_000L, bootCount = boot + 1)
+        val recovery = recoverRunningTimer(end, now) as TimerRecovery.Resume
+
+        assertEquals(900, recovery.remainingSeconds)
+        assertEquals(
+            TimerEnd(elapsedMillis = 930_000L, wallMillis = 1_001_200_000L, bootCount = boot + 1, timerName = "반숙란"),
+            recovery.end
+        )
+        // 새로 적은 끝나는 시각은 같은 부팅 안에서 남은 시간이 그대로다
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(recovery.end, now))
+    }
+
+    @Test
+    fun recover_sameBootAfterClockChange_keepsElapsedEndAndRefreshesWallEnd() {
+        // 5분 지났고 시계를 한 시간 앞으로 돌렸다
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L + 3_600_000L)
+        val recovery = recoverRunningTimer(end, now) as TimerRecovery.Resume
+
+        assertEquals(end.elapsedMillis, recovery.end.elapsedMillis)
+        assertEquals(now.wallMillis + 15 * 60 * 1000L, recovery.end.wallMillis)
+    }
+
+    @Test
+    fun recover_lastSecond_stillResumes() {
+        val now = clock(elapsed = 1_299_500L, wall = 1_001_199_500L)
+        val recovery = recoverRunningTimer(end, now) as TimerRecovery.Resume
+        assertEquals(0, recovery.remainingSeconds)
+        assertEquals(500L, timerRemainingMillis(recovery.end, now))
+    }
+
+    @Test
+    fun recover_exactlyAtTheEnd_finishesAndRings() {
+        val now = clock(elapsed = 1_300_000L, wall = 1_001_200_000L)
+        assertEquals(TimerRecovery.Finish(ring = true), recoverRunningTimer(end, now))
+    }
+
+    @Test
+    fun recover_justEnded_finishesAndRings() {
+        val now = clock(elapsed = 1_300_000L + TIMER_RING_GRACE_MILLIS, wall = 1_001_200_000L + TIMER_RING_GRACE_MILLIS)
+        assertEquals(TimerRecovery.Finish(ring = true), recoverRunningTimer(end, now))
+    }
+
+    @Test
+    fun recover_endedLongAgo_finishesWithoutRinging() {
+        val late = TIMER_RING_GRACE_MILLIS + 1
+        val now = clock(elapsed = 1_300_000L + late, wall = 1_001_200_000L + late)
+        assertEquals(TimerRecovery.Finish(ring = false), recoverRunningTimer(end, now))
+    }
+
+    @Test
+    fun recover_endedWhileTheDeviceWasOff_finishesWithoutRinging() {
+        // 끝나고 세 시간 뒤에 부팅했다
+        val now = clock(elapsed = 20_000L, wall = 1_001_200_000L + 3 * 3_600_000L, bootCount = boot + 1)
+        assertEquals(TimerRecovery.Finish(ring = false), recoverRunningTimer(end, now))
+    }
+
+    @Test
+    fun recover_endedDuringReboot_finishesAndRings() {
+        // 끝나고 10초 뒤에 부팅이 끝났다
+        val now = clock(elapsed = 20_000L, wall = 1_001_210_000L, bootCount = boot + 1)
+        assertEquals(TimerRecovery.Finish(ring = true), recoverRunningTimer(end, now))
+    }
+}

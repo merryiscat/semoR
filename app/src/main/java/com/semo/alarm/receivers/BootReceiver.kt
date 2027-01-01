@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.semo.alarm.data.repositories.AlarmRepository
+import com.semo.alarm.data.repositories.TimerRepository
+import com.semo.alarm.services.TimerForegroundService
 import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -15,13 +17,16 @@ import javax.inject.Inject
 
 /**
  * 예약이 사라지거나(재부팅, 앱 업데이트, 정확한 알람 권한 해제) 어긋나는(시각·시간대 변경) 일이 생기면
- * 켜진 알람을 모두 다시 예약한다.
+ * 켜진 알람을 모두 다시 예약한다. 돌던 타이머도 끝나는 시각 기록에 맞춰 이어 돌리거나 정리한다.
  */
 @AndroidEntryPoint
 class BootReceiver : BroadcastReceiver() {
     
     @Inject
     lateinit var alarmRepository: AlarmRepository
+    
+    @Inject
+    lateinit var timerRepository: TimerRepository
     
     companion object {
         private const val TAG = "BootReceiver"
@@ -41,15 +46,34 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val alarms = alarmRepository.getActiveAlarmList()
-                val notificationAlarmManager = NotificationAlarmManager(context)
-                alarms.forEach { notificationAlarmManager.scheduleAlarm(it) }
-                Log.d(TAG, "Rescheduled ${alarms.size} alarms after ${intent.action}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to reschedule alarms after ${intent.action}", e)
+                rescheduleAlarms(context, intent.action)
+                restoreTimers(context, intent.action)
             } finally {
                 pendingResult.finish()
             }
+        }
+    }
+    
+    private suspend fun rescheduleAlarms(context: Context, cause: String?) {
+        try {
+            val alarms = alarmRepository.getActiveAlarmList()
+            val notificationAlarmManager = NotificationAlarmManager(context)
+            alarms.forEach { notificationAlarmManager.scheduleAlarm(it) }
+            Log.d(TAG, "Rescheduled ${alarms.size} alarms after $cause")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to reschedule alarms after $cause", e)
+        }
+    }
+    
+    /**
+     * 재부팅하면 타이머의 종료 알람과 서비스가 모두 사라진다.
+     * 끝나는 시각 기록에 맞춰 이어 돌리거나 끝난 것으로 정리한다.
+     */
+    private suspend fun restoreTimers(context: Context, cause: String?) {
+        try {
+            TimerForegroundService.restoreTimers(context, timerRepository)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to restore timers after $cause", e)
         }
     }
 }
