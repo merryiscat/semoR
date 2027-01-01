@@ -60,7 +60,6 @@
                             android:id="@+id/textTodaySleep"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="7시간 30분"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:layout_marginBottom="2dp"
@@ -70,7 +69,7 @@
                             android:id="@+id/textTodaySleepStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="좋음"
+                            android:visibility="gone"
                             android:textSize="12sp"
                             android:textColor="#10B981"
                             style="@style/TextAppearance.Material3.BodySmall" />
@@ -96,7 +95,6 @@
                             android:id="@+id/textTodayAlarm"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2분"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:layout_marginBottom="2dp"
@@ -106,14 +104,14 @@
                             android:id="@+id/textTodayAlarmStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="빠름"
+                            android:visibility="gone"
                             android:textSize="12sp"
                             android:textColor="#00D4FF"
                             style="@style/TextAppearance.Material3.BodySmall" />
 
                     </LinearLayout>
 
-                    <!-- 타이머 -->
+                    <!-- 타이머: 사용 기록이 쌓이는 곳이 아직 없다 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -129,23 +127,13 @@
                             android:layout_marginBottom="4dp" />
 
                         <TextView
-                            android:id="@+id/textTodayTimer"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="3시간"
+                            android:text="기록 없음"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:layout_marginBottom="2dp"
                             style="@style/TextAppearance.Material3.BodyMedium" />
-
-                        <TextView
-                            android:id="@+id/textTodayTimerStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="활발"
-                            android:textSize="12sp"
-                            android:textColor="#10B981"
-                            style="@style/TextAppearance.Material3.BodySmall" />
 
                     </LinearLayout>
 
@@ -155,7 +143,7 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 생산성 점수 카드 -->
+        <!-- 생산성 점수: 타이머 기록이 있어야 계산할 수 있다 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -166,70 +154,32 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:padding="20dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="16dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="생산성 점수"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        style="@style/TextAppearance.Material3.TitleMedium" />
-
-                    <TextView
-                        android:id="@+id/textProductivityScore"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="85"
-                        android:textSize="32sp"
-                        android:textStyle="bold"
-                        android:textColor="#00D4FF"
-                        style="@style/TextAppearance.Material3.HeadlineMedium" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="점"
-                        android:textSize="18sp"
-                        android:layout_marginStart="4dp"
-                        style="@style/TextAppearance.Material3.TitleMedium" />
-
-                </LinearLayout>
-
-                <ProgressBar
-                    android:id="@+id/progressProductivity"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="8dp"
-                    android:progress="85"
-                    android:max="100"
-                    android:progressTint="#00D4FF"
-                    android:progressBackgroundTint="#6B7280" />
+                    android:layout_weight="1"
+                    android:text="생산성 점수"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/md_theme_onSurface"
+                    style="@style/TextAppearance.Material3.TitleMedium" />
 
                 <TextView
-                    android:id="@+id/textProductivityGrade"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="등급: A"
+                    android:text="기록 없음"
                     android:textSize="14sp"
-                    android:layout_marginTop="8dp"
                     style="@style/TextAppearance.Material3.BodyMedium" />
 
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 라이프스타일 점수 카드 -->
+        <!-- 라이프스타일 점수: 타이머 기록이 있어야 계산할 수 있다 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -240,63 +190,25 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:padding="20dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="16dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="라이프스타일 점수"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        style="@style/TextAppearance.Material3.TitleMedium" />
-
-                    <TextView
-                        android:id="@+id/textLifestyleScore"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="78"
-                        android:textSize="32sp"
-                        android:textStyle="bold"
-                        android:textColor="#10B981"
-                        style="@style/TextAppearance.Material3.HeadlineMedium" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="점"
-                        android:textSize="18sp"
-                        android:layout_marginStart="4dp"
-                        style="@style/TextAppearance.Material3.TitleMedium" />
-
-                </LinearLayout>
-
-                <ProgressBar
-                    android:id="@+id/progressLifestyle"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="8dp"
-                    android:progress="78"
-                    android:max="100"
-                    android:progressTint="#10B981"
-                    android:progressBackgroundTint="#6B7280" />
+                    android:layout_weight="1"
+                    android:text="라이프스타일 점수"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/md_theme_onSurface"
+                    style="@style/TextAppearance.Material3.TitleMedium" />
 
                 <TextView
-                    android:id="@+id/textLifestyleStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="상태: 양호함"
+                    android:text="기록 없음"
                     android:textSize="14sp"
-                    android:layout_marginTop="8dp"
                     style="@style/TextAppearance.Material3.BodyMedium" />
 
             </LinearLayout>
@@ -326,21 +238,13 @@
                     android:layout_marginBottom="16dp"
                     style="@style/TextAppearance.Material3.TitleMedium" />
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recyclerViewSuggestions"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="false" />
-
                 <TextView
-                    android:id="@+id/textNoSuggestions"
+                    android:id="@+id/textSuggestion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="현재 모든 지표가 양호합니다! 👏"
                     android:textSize="14sp"
                     android:gravity="center"
                     android:padding="16dp"
-                    android:visibility="gone"
                     style="@style/TextAppearance.Material3.BodyMedium" />
 
             </LinearLayout>

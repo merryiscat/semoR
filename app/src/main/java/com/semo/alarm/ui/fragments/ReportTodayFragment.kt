@@ -4,8 +4,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import com.semo.alarm.data.repositories.TodayReport
 import com.semo.alarm.databinding.FragmentReportTodayBinding
 import com.semo.alarm.ui.viewmodels.ReportViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,66 +34,60 @@ class ReportTodayFragment : Fragment() {
         observeViewModel()
     }
     
+    override fun onResume() {
+        super.onResume()
+        // 화면에 들어올 때마다 그 시점의 날짜와 기록으로 다시 계산
+        reportViewModel.loadTodayReport()
+    }
+    
     private fun observeViewModel() {
-        // Observe today's report data
-        reportViewModel.todaysReport.observe(viewLifecycleOwner) { reportData ->
-            if (reportData != null) {
-                updateUI(reportData)
-            } else {
-                // Show placeholder or generate report
-                reportViewModel.generateTodaysReportIfNeeded()
-            }
-        }
-        
-        // Observe suggestions
-        reportViewModel.suggestions.observe(viewLifecycleOwner) { suggestions ->
-            if (suggestions.isNullOrEmpty()) {
-                binding.recyclerViewSuggestions.visibility = View.GONE
-                binding.textNoSuggestions.visibility = View.VISIBLE
-            } else {
-                binding.recyclerViewSuggestions.visibility = View.VISIBLE
-                binding.textNoSuggestions.visibility = View.GONE
-                // TODO: Setup suggestions adapter
+        reportViewModel.todayReport.observe(viewLifecycleOwner) { updateUI(it) }
+    }
+    
+    private fun updateUI(report: TodayReport) {
+        with(binding) {
+            textTodaySleep.text = report.sleep?.let { formatMinutes(it.durationMinutes) } ?: NO_RECORD
+            setStatus(textTodaySleepStatus, report.sleep?.qualityScore?.let { sleepQualityText(it) })
+            
+            textTodayAlarm.text = report.alarmDismissalSeconds?.let { "${it / 60}분 ${it % 60}초" } ?: NO_RECORD
+            setStatus(textTodayAlarmStatus, report.alarmDismissalSeconds?.let { if (it <= 120) "빠름" else "보통" })
+            
+            val averageSleep = report.averageDailySleepMinutes
+            textSuggestion.text = when {
+                averageSleep == null -> NO_RECORD
+                averageSleep < ENOUGH_SLEEP_MINUTES -> "평균 수면 시간이 부족합니다. 30분 일찍 잠자리에 들어보세요."
+                else -> "제안 없음"
             }
         }
     }
     
-    private fun updateUI(reportData: com.semo.alarm.data.entities.ReportData) {
-        with(binding) {
-            // 수면 데이터
-            textTodaySleep.text = reportData.getFormattedSleepDuration()
-            textTodaySleepStatus.text = reportData.getSleepQualityText()
-            
-            // 알람 데이터
-            textTodayAlarm.text = reportData.getFormattedDismissalTime()
-            textTodayAlarmStatus.text = if (reportData.alarmDismissalTime <= 120) "빠름" else "보통"
-            
-            // 타이머 데이터
-            textTodayTimer.text = reportData.getFormattedTimerUsage()
-            textTodayTimerStatus.text = when {
-                reportData.timerCompletionRate >= 0.9f -> "우수"
-                reportData.timerCompletionRate >= 0.7f -> "활발"
-                reportData.timerCompletionRate >= 0.5f -> "보통"
-                else -> "개선 필요"
-            }
-            
-            // 생산성 점수
-            val productivityScore = reportData.productivityScore.toInt()
-            textProductivityScore.text = productivityScore.toString()
-            progressProductivity.progress = productivityScore
-            textProductivityGrade.text = "등급: ${reportData.getProductivityGrade()}"
-            
-            // 라이프스타일 점수
-            val lifestyleScore = reportData.lifestyleScore.toInt()
-            textLifestyleScore.text = lifestyleScore.toString()
-            progressLifestyle.progress = lifestyleScore
-            textLifestyleStatus.text = "상태: ${reportData.getLifestyleText()}"
-        }
+    private fun setStatus(view: TextView, status: String?) {
+        view.text = status
+        view.visibility = if (status == null) View.GONE else View.VISIBLE
+    }
+    
+    private fun formatMinutes(totalMinutes: Int): String {
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        return if (hours > 0) "${hours}시간 ${minutes}분" else "${minutes}분"
+    }
+    
+    private fun sleepQualityText(score: Float): String = when {
+        score >= 4.5f -> "매우 좋음"
+        score >= 3.5f -> "좋음"
+        score >= 2.5f -> "보통"
+        score >= 1.5f -> "나쁨"
+        else -> "매우 나쁨"
     }
     
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+    
+    companion object {
+        private const val NO_RECORD = "기록 없음"
+        private const val ENOUGH_SLEEP_MINUTES = 420 // 7시간
     }
 }
 

@@ -3,9 +3,18 @@ package com.semo.alarm.data.dao
 import androidx.lifecycle.LiveData
 import androidx.room.*
 import com.semo.alarm.data.entities.ReportData
+import com.semo.alarm.data.entities.SleepRecord
 
+/**
+ * 주의: report_data에는 예전 버전이 저장한 고정값 행이 남아 있을 수 있다.
+ * 이 테이블의 값과 평균을 화면에 쓰지 않는다.
+ */
 @Dao
 interface ReportDao {
+    
+    // 해당 기간에 일어난(기상한) 완료된 수면 기록. endTime은 포함하지 않는다
+    @Query("SELECT * FROM sleep_records WHERE isActive = 0 AND wakeupTime >= :startTime AND wakeupTime < :endTime ORDER BY wakeupTime ASC")
+    suspend fun getSleepRecordsByWakeupTime(startTime: Long, endTime: Long): List<SleepRecord>
     
     @Query("SELECT * FROM report_data ORDER BY date DESC")
     fun getAllReportData(): LiveData<List<ReportData>>
