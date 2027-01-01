@@ -9,7 +9,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     
     <!-- 알림 권한 -->
@@ -84,6 +83,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
+            android:taskAffinity="com.semo.alarm.ring"
             android:showOnLockScreen="true"
             android:turnScreenOn="true"
             android:theme="@style/Theme.FullScreenAlarm" />
@@ -95,20 +95,7 @@
             android:parentActivityName=".ui.activities.MainActivity"
             android:theme="@style/Theme.SemoR" />
 
-        <!-- 알람 수신자 -->
-        <receiver
-            android:name=".receivers.AlarmReceiver"
-            android:enabled="true"
-            android:exported="true"
-            android:directBootAware="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </receiver>
-
-        <!-- 알람 알림 수신자 (새로운 방식) -->
+        <!-- 예약한 알람 시각에 불려 울림 서비스를 시작하는 수신자 -->
         <receiver
             android:name=".receivers.AlarmNotificationReceiver"
             android:enabled="true"
@@ -129,12 +116,12 @@
             </intent-filter>
         </receiver>
 
-        <!-- 알람 서비스 -->
+        <!-- 알람·타이머 울림 포그라운드 서비스 (정확한 알람 권한을 가진 알람 앱이라 systemExempted) -->
         <service
-            android:name=".services.AlarmService"
+            android:name=".services.AlarmRingService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback|systemExempted" />
+            android:foregroundServiceType="systemExempted" />
 
         <!-- 타이머 포그라운드 서비스 -->
         <service

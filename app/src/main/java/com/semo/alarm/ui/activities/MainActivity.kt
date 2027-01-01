@@ -15,6 +15,7 @@ import com.semo.alarm.R
 import android.content.SharedPreferences
 import javax.inject.Inject
 import com.semo.alarm.databinding.ActivityMainBinding
+import com.semo.alarm.services.AlarmRingService
 import com.semo.alarm.ui.fragments.AlarmFragment
 import com.semo.alarm.ui.fragments.CustomTimerFragment
 import com.semo.alarm.ui.fragments.ReportFragment
@@ -140,6 +141,17 @@ class MainActivity : AppCompatActivity() {
 
         // onResume에서 권한 상태 재확인
         logCurrentPermissionStatus()
+        
+        showRingScreenIfRinging()
+    }
+    
+    /**
+     * 알림 권한이 없으면 알림도 전체 화면도 뜨지 않는다. 울리는 동안 앱을 열면 해제 화면으로 잇는다.
+     */
+    private fun showRingScreenIfRinging() {
+        if (AlarmRingService.isRinging()) {
+            startActivity(AlarmFullScreenActivity.createIntent(this))
+        }
     }
     
     /**

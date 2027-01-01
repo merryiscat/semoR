@@ -15,7 +15,6 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.semo.alarm.R
 import com.semo.alarm.data.repositories.TimerRepository
 import com.semo.alarm.ui.activities.MainActivity
-import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -350,9 +349,8 @@ class TimerForegroundService : Service() {
         // UI에 완료 브로드캐스트
         sendTimerCompleteBroadcast(timerId)
         
-        // 타이머 완료 알림 표시
-        val notificationAlarmManager = NotificationAlarmManager(this)
-        notificationAlarmManager.showTimerCompleteNotification(timerInfo.timerName)
+        // 종료를 울린다. 이 서비스가 아직 포그라운드인 동안 울림 서비스를 시작해야 한다.
+        AlarmRingService.ringTimer(this, timerId, timerInfo.timerName)
 
         // 타이머 제거
         activeTimers.remove(timerId)
