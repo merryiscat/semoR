@@ -6,6 +6,25 @@ plugins {
     id 'kotlin-parcelize'
 }
 
+// release 서명: 저장소 루트의 keystore.properties(git에 올리지 않는다)가 있으면 그 값으로 서명하고,
+// 없으면 서명 없이 빌드한다(app-release-unsigned.apk). 파일에 적을 값:
+//   storeFile=키 저장소 경로(저장소 루트 기준 또는 절대 경로)
+//   storePassword=키 저장소 암호
+//   keyAlias=키 별칭
+//   keyPassword=키 암호
+def keystorePropertiesText = providers.fileContents(
+        rootProject.layout.projectDirectory.file('keystore.properties')).asText
+def hasReleaseKeystore = keystorePropertiesText.isPresent()
+def keystoreProperties = new Properties()
+if (hasReleaseKeystore) {
+    keystoreProperties.load(new StringReader(keystorePropertiesText.get()))
+    ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].each { key ->
+        if (!keystoreProperties.getProperty(key)?.trim()) {
+            throw new GradleException("keystore.properties에 ${key} 값이 없습니다.")
+        }
+    }
+}
+
 android {
     namespace 'com.semo.alarm'
     compileSdk 34
@@ -23,8 +42,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty('storeFile').trim())
+                storePassword keystoreProperties.getProperty('storePassword')
+                keyAlias keystoreProperties.getProperty('keyAlias').trim()
+                keyPassword keystoreProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -49,6 +82,11 @@ android {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
+}
+
+// Room 스키마를 app/schemas에 내보낸다. 버전마다 생기는 <버전>.json을 커밋한다.
+ksp {
+    arg('room.schemaLocation', "$projectDir/schemas")
 }
 
 dependencies {
@@ -81,6 +119,12 @@ dependencies {
 
     // Work Manager
     implementation 'androidx.work:work-runtime-ktx:2.9.0'
+
+    // LocalBroadcastManager (타이머·수면 화면과 서비스가 쓴다)
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+
+    // Charts (수면 차트·리포트용, JitPack에서 받는다)
+    implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
 
     // Testing
     testImplementation 'junit:junit:4.13.2'
