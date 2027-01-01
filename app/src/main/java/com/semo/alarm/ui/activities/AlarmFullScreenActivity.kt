@@ -134,8 +134,13 @@ class AlarmFullScreenActivity : AppCompatActivity() {
     /**
      * 화면을 끝까지 쓰므로 카메라 구멍과 (숨기지 못한 경우의) 시스템 바만큼 내용을 안쪽으로 들인다.
      * 레이아웃에 적힌 여백에 더한다.
+     *
+     * 창이 카메라 구멍 자리까지 그려지는 Android 15 이상에서만 한다. Android 14 이하에서는 창이 구멍을 피해 놓이고,
+     * Android 10 이하에서는 숨긴 내비게이션 바의 높이도 여백으로 전달되어 여기서 들이면 아래가 그만큼 빈다.
      */
     private fun keepContentClearOfCutout() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+
         val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0) ?: return
         val baseLeft = root.paddingLeft
         val baseTop = root.paddingTop

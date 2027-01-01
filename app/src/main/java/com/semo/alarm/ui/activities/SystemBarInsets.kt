@@ -7,6 +7,7 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.view.View
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
@@ -21,12 +22,16 @@ import androidx.core.view.WindowInsetsCompat
  * 위아래 바 뒤에는 거기 맞닿은 화면 요소(툴바, 아래 버튼 줄)와 같은 색을 칠해 이어져 보이게 한다.
  * 색을 주지 않은 쪽은 창 배경색이 보인다.
  *
- * 창이 시스템 바 안쪽에만 그려지는 기기(Android 14 이하)에서는 들일 것이 없어 아무것도 달라지지 않는다.
+ * Android 14 이하에서는 버전을 보고 건너뛴다. 거기서는 창이 시스템 바 안쪽에만 그려지고 키보드가 뜨면 시스템이 내용 영역을
+ * 줄여 주는데(adjustResize), WindowInsetsCompat은 API 30 미만에서 키보드와 카메라 구멍의 크기를 위쪽 뷰가 이미 쓴 것과
+ * 상관없이 돌려주므로 여기서 또 들이면 여백이 두 번 들어간다.
  */
 fun Activity.fitContentInsideSystemBars(
     @ColorRes topBarColor: Int? = null,
     @ColorRes bottomBarColor: Int? = null
 ) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+
     val content = findViewById<View>(android.R.id.content)
     val barBackground = SystemBarBackground(
         topColor = topBarColor?.let { ContextCompat.getColor(this, it) } ?: Color.TRANSPARENT,
