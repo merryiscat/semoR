@@ -83,13 +83,17 @@ app/src/main/java/com/semo/alarm/
 - `report_data`에는 예전 버전이 저장한 고정값이 남아 있을 수 있다. 읽거나 화면에 쓰지 않는다
 
 ### 알람이 울리는 길
-1. `NotificationAlarmManager`가 `setExactAndAllowWhileIdle`로 다음 시각을 예약한다
-2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작하고, 이어서 요일 반복의 다음 시각을 예약한다. 기준은 예약에
-   실린 울릴 시각과 지금 가운데 늦은 쪽이다. 서비스가 제 WakeLock을 잡을 때까지는 시작하는 쪽이 잡은 10초짜리 WakeLock이 CPU를 붙잡는다
+1. `NotificationAlarmManager`가 `setExactAndAllowWhileIdle`로 다음 시각을 예약하고, 그 시각을 SharedPreferences(`alarm_triggers`)에
+   적는다. 스누즈는 적지 않는다
+2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작하고, 이어서 울린 예약의 기록을 지우고 요일 반복의 다음 시각을
+   예약한다. 기준은 예약에 실린 울릴 시각과 지금 가운데 늦은 쪽이다. 서비스가 제 WakeLock을 잡을 때까지는 시작하는 쪽이 잡은
+   10초짜리 WakeLock이 CPU를 붙잡는다
 3. `AlarmRingService`(포그라운드 서비스)가 DB에서 켜진 알람인지 보고 소리·진동·알림·해제·스누즈를 맡는다.
    DB를 읽지 못하면 놓치지 않도록 기본값으로 울리고, 서비스 시작이 거부되면 "울리지 못했습니다" 알림을 남긴다
 4. 타이머 종료도 `TimerAlarmReceiver`나 `TimerForegroundService`를 거쳐 같은 서비스로 울린다
 5. `BootReceiver`가 재부팅, 시각·시간대 변경, 앱 업데이트, 정확한 알람 권한 허용 뒤 알람과 타이머를 되살린다.
+   앱을 열 때도 알람을 되살린다. 되살리기는 `scheduleAlarm`이 아니라 `restoreAlarm`으로 한다. 받지 않은 채 지난 지 10분 안인
+   예약은 다음 시각으로 넘기지 않고 같은 시각으로 다시 걸어 늦게라도 울린다.
    Direct Boot는 지원하지 않아 재부팅 뒤 첫 잠금 해제 전에는 되살리지 않는다
 
 알람을 DB에서 읽거나 쓰고 예약·취소하는 코드는 `NotificationAlarmManager.withScheduleLock` 안에서 한다. 다시 들어갈 수 없는
@@ -129,7 +133,7 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복의 기준 시각, 타이머 종료·복구(시계 변경과 재부팅 포함), 타이머 시작 요청,
-  리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
+- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복의 기준 시각, 예약 되살리기, 타이머 종료·복구(시계 변경과 재부팅 포함),
+  타이머 시작 요청, 리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
 - `./gradlew build`는 lint 오류로 실패한다
 - 결함을 고치거나 찾으면 `bug-reports.md`를 함께 고친다
