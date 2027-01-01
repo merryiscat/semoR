@@ -38,16 +38,18 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
         val alarmId = intent.getIntExtra(NotificationAlarmManager.EXTRA_ALARM_ID, -1)
         Log.d(TAG, "Alarm fired: ID=$alarmId")
 
-        // 울림을 가장 먼저 시작한다. 지워졌거나 꺼진 알람인지는 서비스가 DB를 보고 거른다.
+        // 울림을 가장 먼저, 예약 잠금을 기다리지 않고 시작한다. 지워졌거나 꺼진 알람인지는 서비스가 DB를 보고 거른다.
         AlarmRingService.ringAlarm(context, alarmId)
 
         // 울리는 쪽에서 문제가 생겨도 반복이 끊기지 않도록 다음 반복은 따로 예약한다
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Main).launch {
             try {
-                val alarm = alarmRepository.getAlarmById(alarmId)
-                if (alarm != null && alarm.isActive) {
-                    NotificationAlarmManager(context).scheduleNextRepeat(alarm)
+                NotificationAlarmManager.withScheduleLock {
+                    val alarm = alarmRepository.getAlarmById(alarmId)
+                    if (alarm != null && alarm.isActive) {
+                        NotificationAlarmManager(context).scheduleNextRepeat(alarm)
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to schedule the next repeat of alarm $alarmId", e)
