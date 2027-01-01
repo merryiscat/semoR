@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
+import com.semo.alarm.R
 import com.semo.alarm.databinding.ActivityAllSnoringRecordingsBinding
 import com.semo.alarm.ui.adapters.SnoringRecordingAdapter
 import com.semo.alarm.utils.AudioFileInfo
@@ -35,6 +36,7 @@ class AllSnoringRecordingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAllSnoringRecordingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars(topBarColor = R.color.md_theme_primary)
         
         setupUI()
         setupSnoringRecording()
@@ -52,7 +54,7 @@ class AllSnoringRecordingsActivity : AppCompatActivity() {
         
         // 툴바 뒤로가기 버튼
         binding.toolbar.setNavigationOnClickListener {
-            onBackPressed()
+            onBackPressedDispatcher.onBackPressed()
         }
         
         // 새로고침 버튼

@@ -44,14 +44,14 @@
 | 🌙 수면 체크 | 취침·기상 기록, 오늘 수면, 평균 | 차트, 지난 기록 목록, 수면 품질 점수, 7일 평균 |
 | 📊 리포트 | 오늘의 수면 시간과 제안만 실제 기록으로 표시 | 알람 기록 저장, 타이머 사용 기록, 주간·4주간·종합 탭 |
 | ⚙️ 설정 | 알림 권한 바로가기, 정보 창 | 저장되는 설정 값이 없음 |
-| 🏗️ 데이터·빌드 | Room 버전 12, Groovy 빌드, release 서명 설정 | 첫 마이그레이션, lint 오류 6개, targetSdk 34 |
+| 🏗️ 데이터·빌드 | Room 버전 12, Groovy 빌드, release 서명 설정, targetSdk 36 | 첫 마이그레이션, lint 오류 5개 |
 
 ### 🎯 남은 개발 과제
 1. **알람 기록 저장**: `alarm_history`에 넣는 코드가 없어 일반 리포트가 늘 비어 있다
 2. **남은 결함**: 높음·중간 항목은 [bug-reports.md](./bug-reports.md)에서 확인
 3. **수면 차트 시각화**: 7일/30일 패턴. MPAndroidChart 의존성은 들어 있고 쓰는 코드는 없다
 4. **주간·4주간·종합 리포트**: 탭만 있다. 타이머 사용 기록부터 쌓아야 한다
-5. **출시 준비**: 기기 확인, lint 오류, targetSdk, 쓰지 않는 권한 정리
+5. **출시 준비**: 기기 확인(Android 15·16의 화면 가장자리와 뒤로 가기 포함), lint 오류, 쓰지 않는 권한 정리
 
 ## 🏗️ 기술 스택
 
@@ -61,7 +61,10 @@
 - **Database**: Room 버전 12, 테이블 7개
 - **UI**: Material3 + ViewBinding
 - **Background**: AlarmManager + Foreground Service
-- **빌드**: Gradle 8.6, AGP 8.1.4, Groovy 빌드 파일 — [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md)
+- **빌드**: Gradle 8.11.1, AGP 8.9.3, compileSdk·targetSdk 36, Groovy 빌드 파일 — [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md)
+- **화면 가장자리**: Android 15 이상에서는 화면이 시스템 바 뒤까지 그려진다. 새 Activity는 `setContentView` 뒤에
+  `fitContentInsideSystemBars()`(`ui/activities/SystemBarInsets.kt`)를 부른다. Android 14 이하에서는 이 함수가 아무것도 하지
+  않는다. 뒤로 가기는 `onBackPressed()`를 재정의하지 않고 `OnBackPressedCallback`으로 다룬다
 
 ### 핵심 컴포넌트
 ```

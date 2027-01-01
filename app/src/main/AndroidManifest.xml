@@ -50,14 +50,18 @@
             </intent-filter>
         </activity>
 
+        <!-- 글자를 입력하는 세 화면은 키보드가 뜨면 내용을 그만큼 줄인다.
+             화면이 시스템 바 뒤까지 그려지는 Android 15 이상에서는 fitContentInsideSystemBars가 키보드 여백을 준다. -->
         <activity
             android:name=".ui.activities.AddEditAlarmActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".ui.activities.MainActivity" />
 
         <activity
             android:name=".ui.activities.AddEditCategoryActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".ui.activities.MainActivity" />
 
         <activity
@@ -68,6 +72,7 @@
         <activity
             android:name=".ui.activities.AddEditTimerActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".ui.activities.TimerListActivity" />
 
         <!-- 🐱 캐릭터 시스템 테스트 액티비티 (개발자용 히든 기능) -->

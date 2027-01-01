@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.*
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -78,6 +81,8 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         android.util.Log.d(TAG, "🔥 AlarmFullScreenActivity.onCreate() started!")
         
         setupFullScreenMode()
+        keepContentClearOfCutout()
+        ignoreBackButton()
         ensureScreenIsActive()
         
         initializeViews()
@@ -124,6 +129,48 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         
         // 화면 켜짐 유지
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+    
+    /**
+     * 화면을 끝까지 쓰므로 카메라 구멍과 (숨기지 못한 경우의) 시스템 바만큼 내용을 안쪽으로 들인다.
+     * 레이아웃에 적힌 여백에 더한다.
+     *
+     * 창이 카메라 구멍 자리까지 그려지는 Android 15 이상에서만 한다. Android 14 이하에서는 창이 구멍을 피해 놓이고,
+     * Android 10 이하에서는 숨긴 내비게이션 바의 높이도 여백으로 전달되어 여기서 들이면 아래가 그만큼 빈다.
+     */
+    private fun keepContentClearOfCutout() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+
+        val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0) ?: return
+        val baseLeft = root.paddingLeft
+        val baseTop = root.paddingTop
+        val baseRight = root.paddingRight
+        val baseBottom = root.paddingBottom
+        
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                baseLeft + insets.left,
+                baseTop + insets.top,
+                baseRight + insets.right,
+                baseBottom + insets.bottom
+            )
+            WindowInsetsCompat.CONSUMED
+        }
+    }
+    
+    /**
+     * 뒤로 가기로는 닫히지 않는다. 울림은 해제나 스누즈로만 끝난다.
+     * targetSdk 36부터 Android 16 이상에서는 onBackPressed()가 불리지 않으므로 콜백으로 막는다.
+     */
+    private fun ignoreBackButton() {
+        onBackPressedDispatcher.addCallback(object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                android.util.Log.d(TAG, "⬅️ Back ignored while ringing")
+            }
+        })
     }
     
     /**
@@ -306,12 +353,6 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         AlarmRingService.ringingItems.removeObserver(ringingObserver)
         stopAlarmScenario()
         android.util.Log.d(TAG, "🗑️ AlarmFullScreenActivity destroyed")
-    }
-    
-    override fun onBackPressed() {
-        // 뒷 버튼 무시 (알람 해제 방지)
-        // 의도적으로 super.onBackPressed() 호출하지 않음
-        android.util.Log.d(TAG, "⬅️ Back button pressed - ignored for alarm safety")
     }
     
 }
