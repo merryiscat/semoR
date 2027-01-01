@@ -97,7 +97,7 @@ class SleepViewModel @Inject constructor(
                     application,
                     currentSleepRecordId,
                     System.currentTimeMillis(),
-                    true // 코골이 감지 활성화
+                    false // 코골이 감지는 수면 체크에서 제외됨 (bug-reports.md)
                 )
                 
                 _sleepTrackingState.value = SleepTrackingState.TRACKING
@@ -126,7 +126,7 @@ class SleepViewModel @Inject constructor(
                 }
                 
                 // Stop foreground service first
-                SleepTrackingService.stopSleepTracking(application)
+                SleepTrackingService.stopSleepTracking(application, currentSleepRecordId)
                 
                 // Stop sleep tracking
                 val completedRecord = sleepRepository.stopSleepTracking(currentSleepRecordId)
@@ -205,10 +205,12 @@ class SleepViewModel @Inject constructor(
     }
     
     /**
-     * Fragment의 onResume 시점에 호출되어 상태를 다시 동기화
+     * 화면 밖(알림의 기상 버튼)에서 기록이 끝났을 수 있어 추적 상태와 요약을 DB에서 다시 읽는다
      */
     fun refreshTrackingState() {
         checkCurrentSleepTrackingState()
+        loadTodaysSummary()
+        loadAverageStats()
     }
     
     /**

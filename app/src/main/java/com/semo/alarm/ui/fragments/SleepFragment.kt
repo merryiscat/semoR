@@ -95,6 +95,10 @@ class SleepFragment : Fragment() {
                 startElapsedTimeUpdates()
             } else {
                 stopElapsedTimeUpdates()
+                // 화면이 떠 있는 동안 알림의 기상 버튼으로 끝난 경우
+                if (sleepViewModel.sleepTrackingState.value == SleepTrackingState.TRACKING) {
+                    sleepViewModel.refreshTrackingState()
+                }
             }
         }
         

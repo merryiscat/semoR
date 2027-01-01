@@ -2,7 +2,6 @@ package com.semo.alarm.ui.viewmodels
 
 import android.app.Application
 import android.content.Intent
-import android.os.Build
 import android.os.CountDownTimer
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
@@ -42,6 +41,18 @@ class CustomTimerViewModel @Inject constructor(
     
     // Timer management - TimerForegroundService 사용으로 간소화됨
     private val notificationAlarmManager = NotificationAlarmManager(getApplication())
+    
+    init {
+        // 화면 없이 뜬 프로세스에서는 서비스를 띄우지 못해 타이머를 이어 돌리지 못했을 수 있다.
+        // 타이머 화면을 열 때 DB와 실제 상태를 한 번 더 맞춘다.
+        viewModelScope.launch {
+            try {
+                TimerForegroundService.restoreTimers(getApplication(), timerRepository)
+            } catch (e: Exception) {
+                android.util.Log.e("CustomTimerViewModel", "Failed to restore timers", e)
+            }
+        }
+    }
     
     fun loadTemplatesByCategory(categoryId: Int) {
         viewModelScope.launch {
@@ -243,6 +254,10 @@ class CustomTimerViewModel @Inject constructor(
     }
     
     fun deleteTemplate(templateId: Int) {
+        // 실행 중이면 카운트다운, 진행 알림, 걸어 둔 종료 알람도 함께 멈춘다.
+        // 아직 처리되지 않은 시작 요청도 여기서 버려진다.
+        TimerForegroundService.discardTimer(getApplication(), templateId)
+        
         viewModelScope.launch {
             try {
                 timerRepository.deleteTemplate(templateId)
@@ -319,20 +334,27 @@ class CustomTimerViewModel @Inject constructor(
     
     // Timer control methods
     fun startTimer(templateId: Int) {
+        // 누른 순간에 시작 요청을 적어 둔다. 아래에서 DB를 읽는 사이나 서비스가 명령을 처리하기 전에
+        // 리셋·삭제하면 이 요청은 버려져 타이머가 뒤늦게 시작되지 않는다.
+        val startRequest = TimerForegroundService.newStartRequest(templateId)
+        
         viewModelScope.launch {
             try {
                 val template = timerRepository.getTemplateById(templateId)
                 if (template != null && !template.isRunning) {
                     val remainingTime = if (template.remainingSeconds > 0) template.remainingSeconds else template.totalDuration
                     
-                    // 기존 CountDownTimer 방식 대신 TimerForegroundService 사용
-                    startTimerService(template, remainingTime)
-                    
-                    // 데이터베이스 상태 업데이트
-                    timerRepository.updateTimerState(templateId, isRunning = true, remainingSeconds = remainingTime)
+                    // 기존 CountDownTimer 방식 대신 TimerForegroundService 사용.
+                    // DB의 실행 상태는 서비스가 요청을 받아들일 때 쓴다: 버려진 요청이 DB를 실행 중으로 남기지 않는다.
+                    TimerForegroundService.requestStart(
+                        getApplication(), templateId, startRequest, template.name, remainingTime
+                    )
                     refreshTemplates()
+                } else {
+                    TimerForegroundService.abandonStartRequest(templateId, startRequest)
                 }
             } catch (e: Exception) {
+                TimerForegroundService.abandonStartRequest(templateId, startRequest)
                 _error.value = "타이머 시작에 실패했습니다: ${e.message}"
             }
         }
@@ -353,12 +375,9 @@ class CustomTimerViewModel @Inject constructor(
     }
     
     fun resetTimer(templateId: Int) {
-        // TimerForegroundService 중지
-        val intent = Intent(getApplication(), TimerForegroundService::class.java).apply {
-            action = TimerForegroundService.ACTION_STOP_TIMER
-            putExtra(TimerForegroundService.EXTRA_TIMER_ID, templateId)
-        }
-        getApplication<Application>().startService(intent)
+        // 종료 알람을 취소하고, TimerForegroundService가 돌리고 있으면 중지.
+        // 아직 처리되지 않은 시작 요청도 여기서 버려진다.
+        TimerForegroundService.discardTimer(getApplication(), templateId)
 
         viewModelScope.launch {
             try {
@@ -395,23 +414,6 @@ class CustomTimerViewModel @Inject constructor(
             } catch (e: Exception) {
                 _error.value = "시간 추가에 실패했습니다: ${e.message}"
             }
-        }
-    }
-    
-    private fun startTimerService(template: TimerTemplate, remainingSeconds: Int) {
-        // TimerForegroundService 시작
-        val intent = Intent(getApplication(), TimerForegroundService::class.java).apply {
-            action = TimerForegroundService.ACTION_START_TIMER
-            putExtra(TimerForegroundService.EXTRA_TIMER_NAME, template.name)
-            putExtra(TimerForegroundService.EXTRA_TIMER_DURATION, remainingSeconds)
-            putExtra(TimerForegroundService.EXTRA_TIMER_ID, template.id)
-        }
-        
-        // API 26 이상에서는 startForegroundService, 이하에서는 startService 사용
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getApplication<Application>().startForegroundService(intent)
-        } else {
-            getApplication<Application>().startService(intent)
         }
     }
     

@@ -10,6 +10,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // JitPack은 MPAndroidChart만 받는다. 다른 라이브러리를 JitPack에서 받으려면 그룹을 더한다.
+        maven {
+            url 'https://jitpack.io'
+            content {
+                includeGroup 'com.github.PhilJay'
+            }
+        }
     }
 }
 

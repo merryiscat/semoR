@@ -39,6 +39,7 @@ captures/
 # Keystore files (개인 서명키는 절대 올리지 말 것)
 *.jks
 *.keystore
+keystore.properties
 
 # Gradle cache / zip
 gradle.zip
