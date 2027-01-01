@@ -59,7 +59,7 @@ class BootReceiver : BroadcastReceiver() {
             val notificationAlarmManager = NotificationAlarmManager(context)
             NotificationAlarmManager.withScheduleLock {
                 val alarms = alarmRepository.getActiveAlarmList()
-                alarms.forEach { notificationAlarmManager.scheduleAlarm(it) }
+                alarms.forEach { notificationAlarmManager.restoreAlarm(it) }
                 Log.d(TAG, "Rescheduled ${alarms.size} alarms after $cause")
             }
         } catch (e: Exception) {

@@ -88,6 +88,39 @@ internal fun nextRepeatBaseMillis(nowMillis: Long, firedAtMillis: Long?): Long {
     }
 }
 
+// 이만큼까지 늦은 예약은 아직 발송될 것으로 본다. 절전 중에는 시스템이 정확한 알람도 9분쯤 미룰 수 있다.
+private const val OVERDUE_WINDOW_MILLIS = 10 * 60 * 1000L
+
+/**
+ * 앱을 열 때나 재부팅·시각 변경 뒤 예약을 되살릴 때 걸 시각.
+ *
+ * [recordedTriggerMillis]는 걸어 두고 아직 리시버가 받지 않은 예약의 시각이다. 그 시각이 막 지났으면 발송이
+ * 늦어지는 중이므로 다음 반복으로 바꾸지 않고 같은 시각을 다시 건다. 지난 시각을 걸면 시스템이 5초 뒤 발송한다.
+ * 강제 종료는 예약만 지우고 PendingIntent는 남길 수 있어, 예약이 아직 걸려 있는지 확실히 알 수 없다.
+ * 그래서 건드리지 않고 두는 대신 다시 걸어, 어느 쪽이든 놓치지 않게 한다.
+ * 그 밖에는 지금보다 뒤에 오는 다음 시각이다.
+ */
+internal fun restoreTriggerMillis(
+    nowMillis: Long,
+    recordedTriggerMillis: Long?,
+    hour: Int,
+    minute: Int,
+    days: String,
+    timeZone: TimeZone = TimeZone.getDefault()
+): Long {
+    val isOverdue = recordedTriggerMillis != null &&
+        recordedTriggerMillis <= nowMillis &&
+        recordedTriggerMillis > nowMillis - OVERDUE_WINDOW_MILLIS
+    return if (isOverdue) recordedTriggerMillis!! else nextAlarmTimeMillis(nowMillis, hour, minute, days, timeZone)
+}
+
+/**
+ * [firedAtMillis]에 울린 예약이 기록된 예약 [recordedTriggerMillis]인지.
+ * 기록이 더 뒤면 발송된 사이에 고쳐 저장했거나 이미 다음 것이 걸린 것이므로 그 예약은 아직 울리지 않았다.
+ */
+internal fun isRecordedTriggerFired(recordedTriggerMillis: Long, firedAtMillis: Long?): Boolean =
+    firedAtMillis != null && recordedTriggerMillis <= firedAtMillis
+
 /**
  * 알람 예약·취소와 울림용 알림 채널을 맡는다.
  * 예약한 시각이 되면 AlarmManager가 AlarmNotificationReceiver로 브로드캐스트를 보내고,
@@ -113,6 +146,9 @@ class NotificationAlarmManager(private val context: Context) {
         // 스누즈 예약이 원래 예약을 덮어쓰지 않도록 requestCode만 다르게 쓴다
         private const val SNOOZE_REQUEST_CODE_OFFSET = 60000
         
+        // 알람 id별로, 걸어 두고 아직 리시버가 받지 않은 본 예약의 시각. 스누즈는 적지 않는다.
+        private const val TRIGGER_PREFS_NAME = "alarm_triggers"
+        
         private val scheduleMutex = Mutex()
         
         /**
@@ -125,29 +161,54 @@ class NotificationAlarmManager(private val context: Context) {
     
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private val triggerPrefs = context.getSharedPreferences(TRIGGER_PREFS_NAME, Context.MODE_PRIVATE)
     
     init {
         createNotificationChannel()
     }
     
     /**
-     * 알람 스케줄링 - 직접 알림 방식
+     * 사용자가 저장하거나 켠 알람을 지금보다 뒤에 오는 다음 시각으로 예약한다.
      */
     fun scheduleAlarm(alarm: Alarm) {
-        scheduleAlarmAfter(alarm, System.currentTimeMillis())
-    }
-    
-    /**
-     * 요일 반복 알람이 울린 직후 다음 반복을 예약한다. 반복이 아니면 아무것도 하지 않는다.
-     * [firedAtMillis]는 울린 예약에 실려 온 EXTRA_TRIGGER_AT 값이고, 없으면 null이다.
-     */
-    fun scheduleNextRepeat(alarm: Alarm, firedAtMillis: Long?) {
-        if (repeatDaysOfWeek(alarm.days).isNotEmpty()) {
-            scheduleAlarmAfter(alarm, nextRepeatBaseMillis(System.currentTimeMillis(), firedAtMillis))
+        armAlarm(alarm) { hour, minute ->
+            nextAlarmTimeMillis(System.currentTimeMillis(), hour, minute, alarm.days)
         }
     }
     
-    private fun scheduleAlarmAfter(alarm: Alarm, afterMillis: Long) {
+    /**
+     * 사라졌거나 어긋났을 수 있는 예약을 되살린다. 울릴 시각이 됐지만 아직 발송되지 않은 예약은 잃지 않는다.
+     */
+    fun restoreAlarm(alarm: Alarm) {
+        armAlarm(alarm) { hour, minute ->
+            restoreTriggerMillis(System.currentTimeMillis(), recordedTrigger(alarm.id), hour, minute, alarm.days)
+        }
+    }
+    
+    /**
+     * 알람이 울린 직후 그 예약을 마무리하고, 요일 반복이면 다음 반복을 예약한다.
+     * [firedAtMillis]는 울린 예약에 실려 온 EXTRA_TRIGGER_AT 값이고, 없으면 null이다.
+     */
+    fun scheduleNextRepeat(alarm: Alarm, firedAtMillis: Long?) {
+        val isRepeating = repeatDaysOfWeek(alarm.days).isNotEmpty()
+        
+        val recorded = recordedTrigger(alarm.id)
+        if (recorded != null && isRecordedTriggerFired(recorded, firedAtMillis)) {
+            forgetTrigger(alarm.id)
+            // 발송된 것을 리시버가 처리하기 전에 되살리기가 같은 시각을 다시 걸었을 수 있다.
+            // 반복 알람은 아래에서 다음 반복이 그 예약을 덮는다.
+            if (!isRepeating) cancelReservation(alarm.id, isSnooze = false)
+        }
+        
+        if (isRepeating) {
+            armAlarm(alarm) { hour, minute ->
+                val baseMillis = nextRepeatBaseMillis(System.currentTimeMillis(), firedAtMillis)
+                nextAlarmTimeMillis(baseMillis, hour, minute, alarm.days)
+            }
+        }
+    }
+    
+    private fun armAlarm(alarm: Alarm, triggerAt: (hour: Int, minute: Int) -> Long) {
         Log.d(TAG, "Scheduling notification-based alarm: ID=${alarm.id}, Time=${alarm.time}")
         
         // 권한 체크
@@ -160,9 +221,11 @@ class NotificationAlarmManager(private val context: Context) {
         
         try {
             val (hour, minute) = alarm.getTimeAsHourMinute()
-            val targetTime = nextAlarmTimeMillis(afterMillis, hour, minute, alarm.days)
+            val targetTime = triggerAt(hour, minute)
             Log.d(TAG, "Target time: ${Date(targetTime)}")
             
+            // 먼저 적는다. 거는 도중에 죽어도 다음에 되살릴 때 바로잡힌다.
+            recordTrigger(alarm.id, targetTime)
             val notificationIntent = createAlarmPendingIntent(alarm.id, targetTime)
             
             when {
@@ -201,10 +264,26 @@ class NotificationAlarmManager(private val context: Context) {
     fun cancelAlarm(alarmId: Int) {
         Log.d(TAG, "Canceling notification alarm: ID=$alarmId")
         
-        findAlarmPendingIntent(alarmId)?.let { alarmManager.cancel(it) }
-        findAlarmPendingIntent(alarmId, isSnooze = true)?.let { alarmManager.cancel(it) }
+        forgetTrigger(alarmId)
+        cancelReservation(alarmId, isSnooze = false)
+        cancelReservation(alarmId, isSnooze = true)
         
         AlarmRingService.stopAlarm(context, alarmId)
+    }
+    
+    private fun cancelReservation(alarmId: Int, isSnooze: Boolean) {
+        findAlarmPendingIntent(alarmId, isSnooze)?.let { alarmManager.cancel(it) }
+    }
+    
+    private fun recordedTrigger(alarmId: Int): Long? =
+        triggerPrefs.getLong(alarmId.toString(), 0L).takeIf { it > 0L }
+    
+    private fun recordTrigger(alarmId: Int, triggerAtMillis: Long) {
+        triggerPrefs.edit().putLong(alarmId.toString(), triggerAtMillis).apply()
+    }
+    
+    private fun forgetTrigger(alarmId: Int) {
+        triggerPrefs.edit().remove(alarmId.toString()).apply()
     }
     
     /**
@@ -274,7 +353,7 @@ class NotificationAlarmManager(private val context: Context) {
      * 취소할 때 쓰는, 이미 걸려 있는 PendingIntent. 걸린 것이 없으면 null이다.
      * 막 발송되는 예약의 extra를 지우지 않도록 새로 만들거나 고치지 않고 찾기만 한다.
      */
-    private fun findAlarmPendingIntent(alarmId: Int, isSnooze: Boolean = false): PendingIntent? {
+    private fun findAlarmPendingIntent(alarmId: Int, isSnooze: Boolean): PendingIntent? {
         return PendingIntent.getBroadcast(
             context,
             requestCodeFor(alarmId, isSnooze),
