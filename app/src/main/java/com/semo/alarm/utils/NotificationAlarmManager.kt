@@ -11,6 +11,8 @@ import android.util.Log
 import com.semo.alarm.data.entities.Alarm
 import com.semo.alarm.receivers.AlarmNotificationReceiver
 import com.semo.alarm.services.AlarmRingService
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.*
 
 private val DAY_OF_WEEK_BY_KEY = mapOf(
@@ -89,6 +91,15 @@ class NotificationAlarmManager(private val context: Context) {
         
         // 울린 직후 다음 반복을 구할 때, 시계가 조금 일러도 방금 울린 시각이 다시 잡히지 않게 하는 여유
         private const val RESCHEDULE_MARGIN_MILLIS = 60 * 1000L
+        
+        private val scheduleMutex = Mutex()
+        
+        /**
+         * 알람을 DB에서 읽거나 쓰고 예약·취소하기까지를 앱 전체에서 한 번에 하나씩 처리한다.
+         * 먼저 읽어 둔 옛 시각이 그 사이 저장된 새 예약을 덮지 않게 하려면 DB 읽기도 [block] 안에서 해야 한다.
+         * 다시 들어갈 수 없는 잠금이므로 [block] 안에서 또 부르지 않는다.
+         */
+        suspend fun <T> withScheduleLock(block: suspend () -> T): T = scheduleMutex.withLock { block() }
     }
     
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager

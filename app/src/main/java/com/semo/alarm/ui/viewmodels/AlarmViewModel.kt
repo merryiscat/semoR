@@ -11,8 +11,6 @@ import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -24,9 +22,6 @@ class AlarmViewModel @Inject constructor(
     
     companion object {
         private const val TAG = "AlarmViewModel"
-        
-        // 목록과 편집 화면이 ViewModel을 따로 가지므로 함께 쓴다
-        private val scheduleMutex = Mutex()
     }
     
     private val notificationAlarmManager = NotificationAlarmManager(application)
@@ -55,12 +50,12 @@ class AlarmViewModel @Inject constructor(
     /**
      * DB 저장과 예약은 함께 끝나야 한다. 저장하자마자 화면이 닫혀 ViewModel이 정리돼도
      * 켜진 알람이 예약 없이 남지 않도록 취소를 막는다.
-     * 먼저 읽어 둔 옛 시각이 방금 저장한 예약을 덮지 않도록 한 번에 하나씩 처리한다.
+     * 리시버의 재예약과 엇갈리지 않도록 예약 잠금 안에서 처리한다.
      */
     private fun launchToCompletion(block: suspend () -> Unit) {
         viewModelScope.launch {
             withContext(NonCancellable) {
-                scheduleMutex.withLock { block() }
+                NotificationAlarmManager.withScheduleLock(block)
             }
         }
     }
