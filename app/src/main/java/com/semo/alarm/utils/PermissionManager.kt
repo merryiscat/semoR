@@ -75,7 +75,6 @@ class PermissionManager(private val activity: AppCompatActivity) {
         android.util.Log.d("PermissionManager", "🔍 Permission check - Missing: ${missingPermissions.map { it.title }}")
         
         if (missingPermissions.isNotEmpty()) {
-            // 새로운 권한(오디오 녹음)이 추가되었으므로 항상 권한 요청 표시
             android.util.Log.d("PermissionManager", "📋 Requesting permissions: ${missingPermissions.map { it.title }}")
             showPermissionRationaleDialog(missingPermissions)
         } else {
@@ -123,10 +122,7 @@ class PermissionManager(private val activity: AppCompatActivity) {
             }
         }
 
-        // 3. 오디오 녹음 권한
-        if (!hasRecordAudioPermission()) {
-            missing.add(PermissionInfo.RECORD_AUDIO)
-        }
+        // RECORD_AUDIO는 코골이 감지가 꺼져 있어 요청하지 않는다
 
         return missing
     }

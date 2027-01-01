@@ -14,18 +14,32 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.semo.alarm.R
+import com.semo.alarm.data.repositories.SleepRepository
 import com.semo.alarm.ui.activities.MainActivity
 import com.semo.alarm.utils.SnoringDetector
 import com.semo.alarm.utils.SnoringEvent
 import com.semo.alarm.utils.SleepEventLogger
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import javax.inject.Inject
 
 /**
  * 수면 추적을 위한 Foreground Service
  * 백그라운드에서 수면 시간을 추적하고, 필요시 코골이 감지 기능 제공
  */
+@AndroidEntryPoint
 class SleepTrackingService : Service() {
+    
+    @Inject
+    lateinit var sleepRepository: SleepRepository
+    
+    // 서비스가 먼저 내려가도 기록을 끝내는 DB 쓰기는 마치도록 onDestroy에서 취소하지 않는다
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     
     companion object {
         private const val TAG = "SleepTrackingService"
@@ -52,7 +66,7 @@ class SleepTrackingService : Service() {
         const val EXTRA_ELAPSED_TIME = "elapsed_time"
         const val EXTRA_FORMATTED_TIME = "formatted_time"
         
-        fun startSleepTracking(context: Context, sleepRecordId: Long, startTime: Long, snoringEnabled: Boolean = true) {
+        fun startSleepTracking(context: Context, sleepRecordId: Long, startTime: Long, snoringEnabled: Boolean = false) {
             val intent = Intent(context, SleepTrackingService::class.java).apply {
                 action = ACTION_START_SLEEP_TRACKING
                 putExtra(EXTRA_SLEEP_RECORD_ID, sleepRecordId)
@@ -67,17 +81,20 @@ class SleepTrackingService : Service() {
             }
         }
         
-        fun stopSleepTracking(context: Context) {
-            val intent = Intent(context, SleepTrackingService::class.java).apply {
-                action = ACTION_STOP_SLEEP_TRACKING
-            }
-            context.startService(intent)
+        fun stopSleepTracking(context: Context, sleepRecordId: Long) {
+            context.startService(createStopIntent(context, sleepRecordId))
         }
+        
+        private fun createStopIntent(context: Context, sleepRecordId: Long) =
+            Intent(context, SleepTrackingService::class.java).apply {
+                action = ACTION_STOP_SLEEP_TRACKING
+                putExtra(EXTRA_SLEEP_RECORD_ID, sleepRecordId)
+            }
     }
     
     private var sleepRecordId: Long = -1
     private var sleepStartTime: Long = 0
-    private var isSnoringEnabled: Boolean = true
+    private var isSnoringEnabled: Boolean = false
     private var isTracking: Boolean = false
     
     private val handler = Handler(Looper.getMainLooper())
@@ -104,13 +121,13 @@ class SleepTrackingService : Service() {
             ACTION_START_SLEEP_TRACKING -> {
                 sleepRecordId = intent.getLongExtra(EXTRA_SLEEP_RECORD_ID, -1)
                 sleepStartTime = intent.getLongExtra(EXTRA_SLEEP_START_TIME, System.currentTimeMillis())
-                isSnoringEnabled = intent.getBooleanExtra(EXTRA_SNORING_ENABLED, true)
+                isSnoringEnabled = intent.getBooleanExtra(EXTRA_SNORING_ENABLED, false)
                 
                 startSleepTracking()
             }
             
             ACTION_STOP_SLEEP_TRACKING -> {
-                stopSleepTracking()
+                finishSleepRecord(intent.getLongExtra(EXTRA_SLEEP_RECORD_ID, sleepRecordId), startId)
             }
             
             ACTION_UPDATE_SNORING_DATA -> {
@@ -156,6 +173,31 @@ class SleepTrackingService : Service() {
         Log.d(TAG, "Sleep tracking started: recordId=$sleepRecordId, startTime=$sleepStartTime")
     }
     
+    /**
+     * DB의 수면 기록을 끝낸 뒤 추적을 멈춘다.
+     * 저장에 실패하면 추적과 알림을 그대로 두어 기상 버튼을 다시 쓸 수 있게 한다.
+     */
+    private fun finishSleepRecord(recordId: Long, startId: Int) {
+        serviceScope.launch {
+            try {
+                val record = sleepRepository.stopSleepTracking(recordId)
+                Log.d(TAG, "Sleep record finished: recordId=$recordId, duration=${record?.totalDuration}")
+                
+                // 그 사이 새 수면 추적이 시작됐다면 그것은 멈추지 않는다
+                if (recordId == sleepRecordId) {
+                    stopSleepTracking()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to finish sleep record: $recordId", e)
+                sleepEventLogger.logError("SLEEP_RECORD_FINISH", "수면 기록을 끝내지 못했습니다", e)
+            }
+            
+            if (!isTracking) {
+                stopSelf(startId)
+            }
+        }
+    }
+    
     private fun stopSleepTracking() {
         if (!isTracking) {
             Log.w(TAG, "Sleep tracking not started")
@@ -175,8 +217,10 @@ class SleepTrackingService : Service() {
         stopElapsedTimeUpdates()
         
         // 코골이 감지 중지
-        sleepEventLogger.logInfo("코골이 감지 중지")
-        snoringDetector?.stopDetection()
+        if (isSnoringEnabled) {
+            sleepEventLogger.logInfo("코골이 감지 중지")
+            snoringDetector?.stopDetection()
+        }
         
         // 시스템 상태 마지막 로그
         sleepEventLogger.logSystemStatus()
@@ -190,7 +234,6 @@ class SleepTrackingService : Service() {
         LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
         
         Log.d(TAG, "Sleep tracking stopped: recordId=$sleepRecordId, snoringEvents=${snoringEvents.size}")
-        stopSelf()
     }
     
     private fun startElapsedTimeUpdates() {
@@ -301,14 +344,10 @@ class SleepTrackingService : Service() {
     }
     
     private fun createStopPendingIntent(): PendingIntent {
-        val intent = Intent(this, SleepTrackingService::class.java).apply {
-            action = ACTION_STOP_SLEEP_TRACKING
-        }
-        
         return PendingIntent.getService(
             this,
             1,
-            intent,
+            createStopIntent(this, sleepRecordId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
