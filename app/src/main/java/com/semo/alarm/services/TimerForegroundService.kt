@@ -97,7 +97,21 @@ internal fun refreshRunningTimerEnd(end: TimerEnd, now: TimerClock): TimerEnd {
 }
 
 /**
- * DB에 실행 중으로 남은 타이머를 어떻게 되돌릴지
+ * DB에 적힌 타이머의 상태
+ */
+internal enum class TimerDbState {
+    /** DB에 없다 (지워졌다) */
+    MISSING,
+
+    /** DB에 있고 실행 중이 아니라고 적혀 있다 */
+    NOT_RUNNING,
+
+    /** DB에 있고 실행 중이라고 적혀 있다 */
+    RUNNING
+}
+
+/**
+ * 서비스가 돌리고 있지 않은 타이머를 어떻게 되돌릴지
  */
 internal sealed class TimerRecovery {
     /** 아직 끝나지 않았다. [end]는 지금 부팅 기준으로 다시 적은 끝나는 시각이다. */
@@ -108,10 +122,31 @@ internal sealed class TimerRecovery {
 
     /** 끝나는 시각 기록이 없어 언제 끝나는지 알 수 없다. 멈춘 상태로 돌린다. */
     object Pause : TimerRecovery()
+
+    /** 지워진 타이머의 끝나는 시각 기록이다. 기록과 종료 알람을 없앤다. */
+    object Discard : TimerRecovery()
+
+    /** 맞출 것이 없다. */
+    object Leave : TimerRecovery()
 }
 
 /**
- * 서비스가 돌리고 있지 않은데 DB에는 실행 중으로 남은 타이머를, 끝나는 시각 기록([end])에 비춰 어떻게 할지 정한다.
+ * 서비스가 돌리고 있지 않은 타이머를, DB의 상태([dbState])와 끝나는 시각 기록([end])에 비춰 어떻게 할지 정한다.
+ *
+ * 끝나는 시각 기록은 시작·시간 추가 때 곧바로 쓰이고 일시정지·리셋·삭제·종료 때 곧바로 지워진다. DB의 실행 상태는
+ * 그보다 늦게 쓰이므로, 둘이 다르면 기록을 믿는다: 기록이 남아 있으면 DB가 실행 중이 아니라고 해도 실행 중인 타이머다
+ * (시작을 받아들인 직후 DB에 쓰이기 전에 프로세스가 죽은 경우). 지워진 타이머의 기록만 버린다.
+ */
+internal fun recoverTimer(dbState: TimerDbState, end: TimerEnd?, now: TimerClock): TimerRecovery {
+    if (end == null) {
+        return if (dbState == TimerDbState.RUNNING) TimerRecovery.Pause else TimerRecovery.Leave
+    }
+    if (dbState == TimerDbState.MISSING) return TimerRecovery.Discard
+    return recoverRunningTimer(end, now)
+}
+
+/**
+ * 실행 중인 타이머(서비스가 돌리고 있지는 않다)를 끝나는 시각 기록([end])에 비춰 어떻게 할지 정한다.
  */
 internal fun recoverRunningTimer(end: TimerEnd?, now: TimerClock): TimerRecovery {
     if (end == null) return TimerRecovery.Pause
@@ -380,11 +415,14 @@ class TimerForegroundService : Service() {
         }
         
         /**
-         * DB에 실행 중으로 남았지만 서비스가 돌리고 있지 않은 타이머를 끝나는 시각 기록에 맞춘다.
+         * 서비스가 돌리고 있지 않은 타이머의 DB 상태를 끝나는 시각 기록에 맞춘다.
+         * DB에 실행 중으로 적힌 타이머와 끝나는 시각 기록이 남은 타이머를 모두 본다([recoverTimer]).
          *
-         * - 아직 끝나지 않았으면 종료 알람을 다시 걸고 이어 돌릴 것으로 돌려준다.
-         * - 이미 끝났으면 끝난 것으로 정리한다. 방금 끝난 것만 울린다.
-         * - 끝나는 시각 기록이 없으면 멈춘 상태로 돌린다.
+         * - 기록이 있고 아직 끝나지 않았으면 DB를 실행 중으로 맞추고 종료 알람을 다시 건 뒤 이어 돌릴 것으로 돌려준다.
+         *   DB에 실행 중이 아니라고 적혀 있어도 그렇게 한다: 시작을 받아들인 직후 DB에 쓰이기 전에 프로세스가 죽은 것이다.
+         * - 기록이 있고 이미 끝났으면 끝난 것으로 정리한다. 방금 끝난 것만 울린다.
+         * - DB에는 실행 중인데 기록이 없으면 멈춘 상태로 돌린다.
+         * - 타이머가 DB에 없으면(지워졌다) 기록과 종료 알람을 없앤다.
          *
          * @return 서비스가 카운트다운을 이어 가야 할 타이머 ID
          */
@@ -392,17 +430,21 @@ class TimerForegroundService : Service() {
             return withContext(Dispatchers.Main.immediate) {
                 stateMutex.withLock {
                     val store = TimerEndStore(context)
-                    val runningTemplates = repository.getRunningTemplates()
+                    val runningTemplates = repository.getRunningTemplates().associateBy { it.id }
                     val resumable = mutableListOf<Int>()
                     
-                    for (template in runningTemplates) {
-                        val timerId = template.id
+                    for (timerId in runningTemplates.keys + store.timerIds()) {
+                        // 기록만 남은 타이머는 DB에 아직 있는지, 지워졌는지부터 본다
+                        val template = runningTemplates[timerId] ?: repository.getTemplateById(timerId)
+                        
+                        // 기록은 DB를 읽은 뒤에 읽는다. 여기서부터 기록을 다시 쓰거나 지울 때까지 멈추는 곳이 없어,
+                        // 그사이 리셋·삭제·종료가 지운 기록을 되살리지 못한다.
                         val end = store.get(timerId)
                         
                         if (timerId in trackedTimerIds) {
                             // 서비스가 돌리고 있다. 시계가 바뀌었을 수 있으므로 끝나는 시각 기록을 지금 시계 기준으로
                             // 다시 적고(남은 시간과 실행을 가리키는 값은 그대로다), 권한 변경으로 사라졌을 수 있는
-                            // 종료 알람을 다시 건다. 읽고 쓰는 사이에 멈추는 곳이 없어 그사이 종료가 끼어들지 못한다.
+                            // 종료 알람을 다시 건다.
                             if (end != null) {
                                 val refreshed = refreshRunningTimerEnd(end, store.now())
                                 store.put(timerId, refreshed)
@@ -411,13 +453,18 @@ class TimerForegroundService : Service() {
                             continue
                         }
                         
-                        when (val recovery = recoverRunningTimer(end, store.now())) {
+                        val dbState = when {
+                            template == null -> TimerDbState.MISSING
+                            template.isRunning -> TimerDbState.RUNNING
+                            else -> TimerDbState.NOT_RUNNING
+                        }
+                        when (val recovery = recoverTimer(dbState, end, store.now())) {
                             is TimerRecovery.Resume -> {
                                 store.put(timerId, recovery.end)
                                 TimerAlarmReceiver.schedule(context, timerId, recovery.end)
                                 repository.updateTimerState(timerId, isRunning = true, remainingSeconds = recovery.remainingSeconds)
                                 resumable.add(timerId)
-                                Log.d(TAG, "Timer $timerId still running, ${recovery.remainingSeconds}s left")
+                                Log.d(TAG, "Timer $timerId still running ($dbState in DB), ${recovery.remainingSeconds}s left")
                             }
                             is TimerRecovery.Finish -> {
                                 if (recovery.ring) {
@@ -432,18 +479,18 @@ class TimerForegroundService : Service() {
                                 Log.d(TAG, "Timer $timerId ended while not running here, ring=${recovery.ring}")
                             }
                             TimerRecovery.Pause -> {
+                                val remainingSeconds = template?.remainingSeconds ?: 0
                                 clearEnd(context, timerId)
-                                repository.updateTimerState(timerId, isRunning = false, remainingSeconds = template.remainingSeconds)
-                                Log.d(TAG, "Timer $timerId has no end time, paused at ${template.remainingSeconds}s")
+                                repository.updateTimerState(timerId, isRunning = false, remainingSeconds = remainingSeconds)
+                                Log.d(TAG, "Timer $timerId has no end time, paused at ${remainingSeconds}s")
                             }
+                            TimerRecovery.Discard -> {
+                                clearEnd(context, timerId)
+                                Log.d(TAG, "Timer $timerId was deleted, its end time is cleared")
+                            }
+                            TimerRecovery.Leave -> Unit
                         }
                     }
-                    
-                    // 실행 중이 아닌 타이머(지워진 것 포함)에 남은 기록과 알람을 없앤다
-                    val runningIds = runningTemplates.map { it.id }.toSet()
-                    store.timerIds()
-                        .filter { it !in runningIds && it !in trackedTimerIds }
-                        .forEach { clearEnd(context, it) }
                     
                     // 프로세스가 죽기 전에 띄운 진행 알림 가운데 주인이 없는 것을 지운다
                     cancelStaleProgressNotifications(context, trackedTimerIds + resumable)

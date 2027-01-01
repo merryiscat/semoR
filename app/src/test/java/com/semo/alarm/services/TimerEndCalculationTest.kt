@@ -302,4 +302,72 @@ class TimerEndCalculationTest {
         val now = clock(elapsed = 20_000L, wall = 1_001_210_000L, bootCount = boot + 1)
         assertEquals(TimerRecovery.Finish(ring = true), recoverRunningTimer(end, now))
     }
+
+    // --- DB 상태와 끝나는 시각 기록이 다를 때 ---
+
+    @Test
+    fun recoverTimer_runningInDb_followsTheEndRecord() {
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        assertEquals(recoverRunningTimer(end, now), recoverTimer(TimerDbState.RUNNING, end, now))
+        assertEquals(900, (recoverTimer(TimerDbState.RUNNING, end, now) as TimerRecovery.Resume).remainingSeconds)
+    }
+
+    @Test
+    fun recoverTimer_runningInDbWithoutEndRecord_pauses() {
+        assertEquals(TimerRecovery.Pause, recoverTimer(TimerDbState.RUNNING, null, startedAt))
+    }
+
+    @Test
+    fun recoverTimer_startAcceptedButDbNotWrittenYet_resumes() {
+        // 시작을 받아들여 기록을 남긴 직후, DB에 실행 상태가 쓰이기 전에 프로세스가 죽었다가 5분 뒤 다시 떴다
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        val recovery = recoverTimer(TimerDbState.NOT_RUNNING, end, now) as TimerRecovery.Resume
+
+        assertEquals(900, recovery.remainingSeconds)
+        assertEquals(end, recovery.end)
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDb_afterReboot_resumesFromTheWallClock() {
+        val now = clock(elapsed = 30_000L, wall = 1_000_300_000L, bootCount = boot + 1)
+        val recovery = recoverTimer(TimerDbState.NOT_RUNNING, end, now) as TimerRecovery.Resume
+
+        assertEquals(900, recovery.remainingSeconds)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(recovery.end, now))
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDb_justEnded_finishesAndRings() {
+        val now = clock(elapsed = 1_300_000L + 5_000L, wall = 1_001_205_000L)
+        assertEquals(TimerRecovery.Finish(ring = true), recoverTimer(TimerDbState.NOT_RUNNING, end, now))
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDb_endedLongAgo_finishesWithoutRinging() {
+        val late = TIMER_RING_GRACE_MILLIS + 1
+        val now = clock(elapsed = 1_300_000L + late, wall = 1_001_200_000L + late)
+        assertEquals(TimerRecovery.Finish(ring = false), recoverTimer(TimerDbState.NOT_RUNNING, end, now))
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDbWithoutEndRecord_leavesItAlone() {
+        // 멈췄거나 리셋했거나 끝난 타이머: 기록은 그때 곧바로 지워졌다
+        assertEquals(TimerRecovery.Leave, recoverTimer(TimerDbState.NOT_RUNNING, null, startedAt))
+    }
+
+    @Test
+    fun recoverTimer_deletedTimer_discardsTheEndRecord() {
+        // 아직 끝나지 않았어도, 이미 끝났어도 지워진 타이머는 되살리지도 울리지도 않는다
+        val beforeTheEnd = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        val justAfterTheEnd = clock(elapsed = 1_300_000L + 5_000L, wall = 1_001_205_000L)
+
+        assertEquals(TimerRecovery.Discard, recoverTimer(TimerDbState.MISSING, end, beforeTheEnd))
+        assertEquals(TimerRecovery.Discard, recoverTimer(TimerDbState.MISSING, end, justAfterTheEnd))
+    }
+
+    @Test
+    fun recoverTimer_deletedTimerWithoutEndRecord_leavesItAlone() {
+        // 지우는 중인 타이머: 기록은 DB에서 지워지기 전에 먼저 지워진다
+        assertEquals(TimerRecovery.Leave, recoverTimer(TimerDbState.MISSING, null, startedAt))
+    }
 }
