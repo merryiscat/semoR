@@ -40,6 +40,9 @@ class TimerAlarmReceiver : BroadcastReceiver() {
         /**
          * [end]에 울리는 알람을 건다. 같은 타이머에 이미 걸린 알람은 새것으로 바뀐다.
          * 기기가 잠들어 있어도(Doze 포함) 깨워서 울린다.
+         *
+         * 걸지 못해도 예외를 내지 않는다. 그때는 서비스의 카운트다운이 종료를 맡고(화면이 꺼져 있으면 늦을 수 있다),
+         * 다음에 타이머를 되살릴 때 다시 건다.
          */
         fun schedule(context: Context, timerId: Int, end: TimerEnd) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -47,8 +50,9 @@ class TimerAlarmReceiver : BroadcastReceiver() {
             val triggerAtElapsed = now.elapsedMillis + timerRemainingMillis(end, now).coerceAtLeast(0L)
             val pendingIntent = createPendingIntent(context, timerId)
 
-            val canScheduleExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
             try {
+                val canScheduleExact =
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
                 if (canScheduleExact) {
                     alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtElapsed, pendingIntent
@@ -70,6 +74,11 @@ class TimerAlarmReceiver : BroadcastReceiver() {
                 } catch (fallbackError: Exception) {
                     Log.e(TAG, "Failed to schedule end alarm for timer $timerId", fallbackError)
                 }
+            } catch (e: Exception) {
+                // 앱의 예약 수가 시스템 상한에 닿았거나(IllegalStateException) 시스템과의 연결이 끊긴 경우다.
+                // 상한에서는 부정확한 예약도 같은 검사에 걸리므로 다시 걸지 않는다.
+                // 여기서 예외가 나가면 부른 쪽(타이머 시작, 복구)이 끊겨 카운트다운조차 돌지 못한다.
+                Log.e(TAG, "Failed to schedule end alarm for timer $timerId, the countdown will end it", e)
             }
         }
 
