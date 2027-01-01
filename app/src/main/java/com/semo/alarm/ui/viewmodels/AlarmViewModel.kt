@@ -1,6 +1,7 @@
 package com.semo.alarm.ui.viewmodels
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,8 @@ import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -19,18 +22,46 @@ class AlarmViewModel @Inject constructor(
     private val repository: AlarmRepository
 ) : AndroidViewModel(application) {
     
+    companion object {
+        private const val TAG = "AlarmViewModel"
+        
+        // 목록과 편집 화면이 ViewModel을 따로 가지므로 함께 쓴다
+        private val scheduleMutex = Mutex()
+    }
+    
     private val notificationAlarmManager = NotificationAlarmManager(application)
     
     val allAlarms: LiveData<List<Alarm>> = repository.getAllAlarms()
     val activeAlarms: LiveData<List<Alarm>> = repository.getActiveAlarms()
     
+    init {
+        rescheduleActiveAlarms()
+    }
+    
+    /**
+     * 강제 종료 등으로 사라진 예약을 앱을 열 때 되살린다.
+     * 예약이 남아 있으면 같은 PendingIntent를 덮어쓰므로 겹치지 않는다.
+     */
+    private fun rescheduleActiveAlarms() {
+        launchToCompletion {
+            try {
+                repository.getActiveAlarmList().forEach { notificationAlarmManager.scheduleAlarm(it) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to reschedule active alarms", e)
+            }
+        }
+    }
+    
     /**
      * DB 저장과 예약은 함께 끝나야 한다. 저장하자마자 화면이 닫혀 ViewModel이 정리돼도
      * 켜진 알람이 예약 없이 남지 않도록 취소를 막는다.
+     * 먼저 읽어 둔 옛 시각이 방금 저장한 예약을 덮지 않도록 한 번에 하나씩 처리한다.
      */
     private fun launchToCompletion(block: suspend () -> Unit) {
         viewModelScope.launch {
-            withContext(NonCancellable) { block() }
+            withContext(NonCancellable) {
+                scheduleMutex.withLock { block() }
+            }
         }
     }
     

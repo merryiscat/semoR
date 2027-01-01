@@ -115,7 +115,7 @@
             android:exported="false"
             android:directBootAware="true" />
 
-        <!-- 부팅·시각 변경·앱 업데이트 뒤 알람을 다시 예약하는 수신자 -->
+        <!-- 부팅·시각 변경·앱 업데이트·정확한 알람 권한 허용 뒤 알람을 다시 예약하는 수신자 -->
         <receiver
             android:name=".receivers.BootReceiver"
             android:enabled="true"
@@ -125,6 +125,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
