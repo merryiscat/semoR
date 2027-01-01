@@ -84,8 +84,8 @@ app/src/main/java/com/semo/alarm/
 
 ### 알람이 울리는 길
 1. `NotificationAlarmManager`가 `setExactAndAllowWhileIdle`로 다음 시각을 예약한다
-2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작하고, 이어서 요일 반복의 다음 시각을 예약한다. 서비스가 제
-   WakeLock을 잡을 때까지는 시작하는 쪽이 잡은 10초짜리 WakeLock이 CPU를 붙잡는다
+2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작하고, 이어서 요일 반복의 다음 시각을 예약한다. 기준은 예약에
+   실린 울릴 시각과 지금 가운데 늦은 쪽이다. 서비스가 제 WakeLock을 잡을 때까지는 시작하는 쪽이 잡은 10초짜리 WakeLock이 CPU를 붙잡는다
 3. `AlarmRingService`(포그라운드 서비스)가 DB에서 켜진 알람인지 보고 소리·진동·알림·해제·스누즈를 맡는다.
    DB를 읽지 못하면 놓치지 않도록 기본값으로 울리고, 서비스 시작이 거부되면 "울리지 못했습니다" 알림을 남긴다
 4. 타이머 종료도 `TimerAlarmReceiver`나 `TimerForegroundService`를 거쳐 같은 서비스로 울린다
@@ -129,6 +129,7 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-- 단위 테스트는 다음 알람 시각, 타이머 종료·복구(시계 변경과 재부팅 포함), 리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
+- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복의 기준 시각, 타이머 종료·복구(시계 변경과 재부팅 포함), 타이머 시작 요청,
+  리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
 - `./gradlew build`는 lint 오류로 실패한다
 - 결함을 고치거나 찾으면 `bug-reports.md`를 함께 고친다
