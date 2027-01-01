@@ -56,10 +56,12 @@ class BootReceiver : BroadcastReceiver() {
     
     private suspend fun rescheduleAlarms(context: Context, cause: String?) {
         try {
-            val alarms = alarmRepository.getActiveAlarmList()
             val notificationAlarmManager = NotificationAlarmManager(context)
-            alarms.forEach { notificationAlarmManager.scheduleAlarm(it) }
-            Log.d(TAG, "Rescheduled ${alarms.size} alarms after $cause")
+            NotificationAlarmManager.withScheduleLock {
+                val alarms = alarmRepository.getActiveAlarmList()
+                alarms.forEach { notificationAlarmManager.restoreAlarm(it) }
+                Log.d(TAG, "Rescheduled ${alarms.size} alarms after $cause")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to reschedule alarms after $cause", e)
         }

@@ -136,6 +136,93 @@ class TimerEndCalculationTest {
         assertTrue(hasTimerEnded(end, clock(elapsed = 5_000L, wall = 1_001_200_000L, bootCount = boot + 1)))
     }
 
+    // --- 서비스가 돌리고 있는 타이머의 기록을 지금 시계 기준으로 다시 적기 ---
+
+    @Test
+    fun refresh_withoutClockChange_keepsTheRecord() {
+        val fiveMinutesLater = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        assertEquals(end, refreshRunningTimerEnd(end, fiveMinutesLater))
+    }
+
+    @Test
+    fun refresh_afterClockChange_keepsTheRunAndTheTimeLeft() {
+        // 5분 지났고 시계를 한 시간 앞으로 돌렸다
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L + 3_600_000L)
+        val refreshed = refreshRunningTimerEnd(end, now)
+
+        // 실행을 가리키는 값(서비스의 카운트다운, 종료 알람과 같은 값)과 이름은 그대로다
+        assertEquals(end.elapsedMillis, refreshed.elapsedMillis)
+        assertEquals(end.timerName, refreshed.timerName)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(refreshed, now))
+        // 시계 시각만 지금 시계에서 15분 뒤로 바뀐다
+        assertEquals(now.wallMillis + 15 * 60 * 1000L, refreshed.wallMillis)
+    }
+
+    @Test
+    fun refresh_afterClockSetForward_thenReboot_resumesWithTheRealTimeLeft() {
+        // 20분 타이머를 5분 돌린 뒤 시계를 한 시간 앞으로 옮겼다
+        val afterClockChange = clock(elapsed = 400_000L, wall = 1_000_300_000L + 3_600_000L)
+        val refreshed = refreshRunningTimerEnd(end, afterClockChange)
+
+        // 2분 뒤 재부팅이 끝났다. 실제로는 13분이 남아 있다.
+        val afterReboot = clock(elapsed = 30_000L, wall = afterClockChange.wallMillis + 120_000L, bootCount = boot + 1)
+
+        // 다시 적지 않은 기록으로는 옛 시계 기준이라 47분 전에 끝난 것으로 보인다
+        assertEquals(-47 * 60 * 1000L, timerRemainingMillis(end, afterReboot))
+        assertEquals(TimerRecovery.Finish(ring = false), recoverRunningTimer(end, afterReboot))
+
+        // 다시 적은 기록으로는 남은 13분으로 이어 돌린다
+        val recovery = recoverRunningTimer(refreshed, afterReboot) as TimerRecovery.Resume
+        assertEquals(13 * 60, recovery.remainingSeconds)
+        assertEquals(13 * 60 * 1000L, timerRemainingMillis(recovery.end, afterReboot))
+    }
+
+    @Test
+    fun refresh_afterClockSetBack_thenReboot_doesNotRunAnHourLonger() {
+        // 20분 타이머를 5분 돌린 뒤 시계를 한 시간 뒤로 옮겼다
+        val afterClockChange = clock(elapsed = 400_000L, wall = 1_000_300_000L - 3_600_000L)
+        val refreshed = refreshRunningTimerEnd(end, afterClockChange)
+
+        val afterReboot = clock(elapsed = 30_000L, wall = afterClockChange.wallMillis + 120_000L, bootCount = boot + 1)
+
+        // 다시 적지 않은 기록으로는 73분이 남은 것으로 보인다
+        assertEquals(73 * 60 * 1000L, timerRemainingMillis(end, afterReboot))
+        assertEquals(13 * 60 * 1000L, timerRemainingMillis(refreshed, afterReboot))
+    }
+
+    @Test
+    fun refresh_afterClockChange_thenRebootAfterTheEnd_finishes() {
+        val afterClockChange = clock(elapsed = 400_000L, wall = 1_000_300_000L + 3_600_000L)
+        val refreshed = refreshRunningTimerEnd(end, afterClockChange)
+
+        // 끝나고 10초 뒤에 부팅이 끝났다
+        val afterReboot = clock(
+            elapsed = 20_000L,
+            wall = afterClockChange.wallMillis + 15 * 60 * 1000L + 10_000L,
+            bootCount = boot + 1
+        )
+        assertEquals(TimerRecovery.Finish(ring = true), recoverRunningTimer(refreshed, afterReboot))
+    }
+
+    @Test
+    fun refresh_unknownBootCount_measuresByElapsedTime() {
+        // 부팅 횟수를 읽지 못해도, 서비스가 돌리고 있는 타이머는 부팅 뒤 흐른 시간으로 잰다
+        val unknownEnd = end.copy(bootCount = -1)
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L + 3_600_000L, bootCount = -1)
+        val refreshed = refreshRunningTimerEnd(unknownEnd, now)
+
+        assertEquals(unknownEnd.elapsedMillis, refreshed.elapsedMillis)
+        // 다시 적은 뒤에는 시계 시각으로 재도 남은 시간이 같다
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(refreshed, now))
+    }
+
+    @Test
+    fun refresh_writesTheCurrentBootCount() {
+        val unknownEnd = end.copy(bootCount = -1)
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        assertEquals(boot, refreshRunningTimerEnd(unknownEnd, now).bootCount)
+    }
+
     // --- 되살리기 ---
 
     @Test
@@ -214,5 +301,73 @@ class TimerEndCalculationTest {
         // 끝나고 10초 뒤에 부팅이 끝났다
         val now = clock(elapsed = 20_000L, wall = 1_001_210_000L, bootCount = boot + 1)
         assertEquals(TimerRecovery.Finish(ring = true), recoverRunningTimer(end, now))
+    }
+
+    // --- DB 상태와 끝나는 시각 기록이 다를 때 ---
+
+    @Test
+    fun recoverTimer_runningInDb_followsTheEndRecord() {
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        assertEquals(recoverRunningTimer(end, now), recoverTimer(TimerDbState.RUNNING, end, now))
+        assertEquals(900, (recoverTimer(TimerDbState.RUNNING, end, now) as TimerRecovery.Resume).remainingSeconds)
+    }
+
+    @Test
+    fun recoverTimer_runningInDbWithoutEndRecord_pauses() {
+        assertEquals(TimerRecovery.Pause, recoverTimer(TimerDbState.RUNNING, null, startedAt))
+    }
+
+    @Test
+    fun recoverTimer_startAcceptedButDbNotWrittenYet_resumes() {
+        // 시작을 받아들여 기록을 남긴 직후, DB에 실행 상태가 쓰이기 전에 프로세스가 죽었다가 5분 뒤 다시 떴다
+        val now = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        val recovery = recoverTimer(TimerDbState.NOT_RUNNING, end, now) as TimerRecovery.Resume
+
+        assertEquals(900, recovery.remainingSeconds)
+        assertEquals(end, recovery.end)
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDb_afterReboot_resumesFromTheWallClock() {
+        val now = clock(elapsed = 30_000L, wall = 1_000_300_000L, bootCount = boot + 1)
+        val recovery = recoverTimer(TimerDbState.NOT_RUNNING, end, now) as TimerRecovery.Resume
+
+        assertEquals(900, recovery.remainingSeconds)
+        assertEquals(15 * 60 * 1000L, timerRemainingMillis(recovery.end, now))
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDb_justEnded_finishesAndRings() {
+        val now = clock(elapsed = 1_300_000L + 5_000L, wall = 1_001_205_000L)
+        assertEquals(TimerRecovery.Finish(ring = true), recoverTimer(TimerDbState.NOT_RUNNING, end, now))
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDb_endedLongAgo_finishesWithoutRinging() {
+        val late = TIMER_RING_GRACE_MILLIS + 1
+        val now = clock(elapsed = 1_300_000L + late, wall = 1_001_200_000L + late)
+        assertEquals(TimerRecovery.Finish(ring = false), recoverTimer(TimerDbState.NOT_RUNNING, end, now))
+    }
+
+    @Test
+    fun recoverTimer_notRunningInDbWithoutEndRecord_leavesItAlone() {
+        // 멈췄거나 리셋했거나 끝난 타이머: 기록은 그때 곧바로 지워졌다
+        assertEquals(TimerRecovery.Leave, recoverTimer(TimerDbState.NOT_RUNNING, null, startedAt))
+    }
+
+    @Test
+    fun recoverTimer_deletedTimer_discardsTheEndRecord() {
+        // 아직 끝나지 않았어도, 이미 끝났어도 지워진 타이머는 되살리지도 울리지도 않는다
+        val beforeTheEnd = clock(elapsed = 400_000L, wall = 1_000_300_000L)
+        val justAfterTheEnd = clock(elapsed = 1_300_000L + 5_000L, wall = 1_001_205_000L)
+
+        assertEquals(TimerRecovery.Discard, recoverTimer(TimerDbState.MISSING, end, beforeTheEnd))
+        assertEquals(TimerRecovery.Discard, recoverTimer(TimerDbState.MISSING, end, justAfterTheEnd))
+    }
+
+    @Test
+    fun recoverTimer_deletedTimerWithoutEndRecord_leavesItAlone() {
+        // 지우는 중인 타이머: 기록은 DB에서 지워지기 전에 먼저 지워진다
+        assertEquals(TimerRecovery.Leave, recoverTimer(TimerDbState.MISSING, null, startedAt))
     }
 }
