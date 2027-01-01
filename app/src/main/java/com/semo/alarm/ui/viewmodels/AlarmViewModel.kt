@@ -35,12 +35,12 @@ class AlarmViewModel @Inject constructor(
     
     /**
      * 강제 종료 등으로 사라진 예약을 앱을 열 때 되살린다.
-     * 예약이 남아 있으면 같은 PendingIntent를 덮어쓰므로 겹치지 않는다.
+     * 예약이 남아 있으면 같은 PendingIntent를 덮어쓰므로 겹치지 않고, 막 울릴 예약은 그 시각을 지킨다.
      */
     private fun rescheduleActiveAlarms() {
         launchToCompletion {
             try {
-                repository.getActiveAlarmList().forEach { notificationAlarmManager.scheduleAlarm(it) }
+                repository.getActiveAlarmList().forEach { notificationAlarmManager.restoreAlarm(it) }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to reschedule active alarms", e)
             }
