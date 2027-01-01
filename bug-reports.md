@@ -36,7 +36,7 @@
   재부팅하면 다시 예약되므로, 정한 횟수와 상관없이 울린다.
 - 요일을 함께 골라도 요일은 저장되지 않는다. 목록에는 "한 번만"으로 보인다.
 - 위치: `ui/activities/AddEditAlarmActivity.kt:541-549`, `services/AlarmRingService.kt:376`,
-  `utils/NotificationAlarmManager.kt:122-126`, `ui/adapters/AlarmAdapter.kt:78-79`
+  `utils/NotificationAlarmManager.kt:144-148`, `ui/adapters/AlarmAdapter.kt:78-79`
 
 #### 7. 알람음을 골라도 기본 알람음으로 울린다
 - 선택 창이 소리 주소가 아니라 화면 글자("벨소리 1", "자연 소리" 등)를 저장한다. 울릴 때는 주소가 아닌 값을 걸러 기본
@@ -50,7 +50,7 @@
 - 스누즈와 타이머 종료: 부정확한 예약(`setAndAllowWhileIdle`)으로 걸려 정한 시각보다 늦을 수 있다.
 - Android 12·12L에서 "알람 및 리마인더"를 끈 경우에 해당한다. Android 13 이상은 `USE_EXACT_ALARM`을 선언해 두어 해당하지
   않는 것으로 본다.
-- 위치: `utils/NotificationAlarmManager.kt:132-137` (알람), `:200-213` (스누즈), `receivers/TimerAlarmReceiver.kt:50-73` (타이머 종료)
+- 위치: `utils/NotificationAlarmManager.kt:154-159` (알람), `:222-235` (스누즈), `receivers/TimerAlarmReceiver.kt:50-73` (타이머 종료)
 
 #### 9. 권한 요청 창에서 "취소"를 누르면 나머지 권한을 묻지 않는다
 - 알림 권한이나 정확한 알람 권한을 거부한 뒤 나오는 창에서 "취소"나 "설정으로 이동"(알림)을 누르면 다음 권한으로 넘어가지
@@ -78,7 +78,7 @@
 - 앱 업데이트: 재예약은 본 예약만 다루지만 스누즈 예약은 그대로 남아 울린다. 시스템이 업데이트 때 예약을 지우지 않는다
   (Android 12·14의 `AlarmManagerService` 소스로 확인, 기기에서는 확인하지 않음).
 - 고치려면 스누즈가 울릴 시각을 저장하고 재예약할 때 함께 되살려야 한다.
-- 위치: `utils/NotificationAlarmManager.kt:191-227`, `receivers/BootReceiver.kt:57-68`, `ui/viewmodels/AlarmViewModel.kt:40-48`
+- 위치: `utils/NotificationAlarmManager.kt:213-249`, `receivers/BootReceiver.kt:57-68`, `ui/viewmodels/AlarmViewModel.kt:40-48`
 
 ### 타이머
 
@@ -97,7 +97,7 @@
 - `observeForever`를 걸고 떼지 않는다. 화면에 돌아오거나 타이머를 시작·리셋할 때마다 늘어난다.
 - DB의 남은 시간은 매초 갱신되지 않으므로, 다른 타이머를 시작하거나 멈추면 실행 중인 타이머 표시가 시작 시점 값으로
   돌아갔다가 다음 초에 맞춰진다.
-- 위치: `ui/viewmodels/CustomTimerViewModel.kt:64`, `:82`, `:169`, `:279`, `:428-443`
+- 위치: `ui/viewmodels/CustomTimerViewModel.kt:63`, `:81`, `:168`, `:280`, `:420-435`
 
 ### 수면
 
@@ -188,7 +188,7 @@
 
 | # | 문제 | 위치 |
 |---|---|---|
-| 22 | 타이머 표시가 1초 앞서고, 마지막 1초는 멈춘 것처럼 전체 시간이 보인다. 그 1초에 일시정지하면 남은 시간이 0으로 저장돼 처음부터 다시 돈다 | `services/TimerForegroundService.kt:603`, `:655`, `ui/adapters/TimerTemplateAdapter.kt:47-63`, `ui/adapters/MixedTimerAdapter.kt:100-114` |
+| 22 | 타이머 표시가 1초 앞서고, 마지막 1초는 멈춘 것처럼 전체 시간이 보인다. 그 1초에 일시정지하면 남은 시간이 0으로 저장돼 처음부터 다시 돈다 | `services/TimerForegroundService.kt:718`, `:770`, `ui/adapters/TimerTemplateAdapter.kt:47-63`, `ui/adapters/MixedTimerAdapter.kt:100-114` |
 | 23 | 카테고리 저장은 DB 결과를 기다리지 않고 "저장되었습니다"를 띄우고 닫는다. 실패해도 알 수 없다 | `ui/activities/AddEditCategoryActivity.kt:82-95` |
 | 24 | 수면 로그가 세션마다 30초 주기 작업을 새로 걸고 취소하지 않아, 프로세스가 사는 동안 쌓인다 | `utils/SleepEventLogger.kt:72-74` |
 | 25 | 일반 리포트의 날짜 하한이 오늘이 아니라 고른 날짜에서 31일 전이라, 고를 때마다 뒤로 밀린다 | `ui/fragments/DailyReportFragment.kt:101-122` |
@@ -198,9 +198,13 @@
 | 29 | 백업 규칙이 비어 있는데 `allowBackup`이 켜져 있다 | `app/src/main/AndroidManifest.xml:33-35`, `app/src/main/res/xml/` |
 | 30 | 쓰지 않는 의존성(navigation, WorkManager)과 `dataBinding` 설정이 남아 있다 | `app/build.gradle` |
 | 31 | 도달할 수 없는 코드가 남아 있다: 인터벌 타이머, 시간 추가, `TimerCategoryFragment`, `TimerRoundAdapter`, `CategoryListAdapter`, 코골이 녹음 화면 | 각 파일 |
-| 33 | 알람 id가 아주 크면 번호가 겹친다. 스누즈 requestCode(id+60000)는 id가 60001 이상인 알람의 예약과, 알람 알림 id(10000+id)는 id가 30001 이상이면 타이머 알림 id(40000+id)와 겹칠 수 있다. 겹치면 서로의 예약이나 알림을 덮어쓴다 | `utils/NotificationAlarmManager.kt:90`, `:243`, `services/AlarmRingService.kt:90-91`, `:119-122` |
-| 34 | "한 번만" 알람을 저장한 직후 그 알람의 해제가 처리되면 방금 저장한 알람이 꺼진다. 해제는 잠금을 얻은 뒤 DB의 지금 값을 보므로, 울리던 것과 새로 저장한 것을 가리지 못한다 | `services/AlarmRingService.kt:371-383`, `ui/viewmodels/AlarmViewModel.kt:74-84` |
+| 33 | 알람 id가 아주 크면 번호가 겹친다. 스누즈 requestCode(id+60000)는 id가 60001 이상인 알람의 예약과, 알람 알림 id(10000+id)는 id가 30001 이상이면 타이머 알림 id(40000+id)와 겹칠 수 있다. 겹치면 서로의 예약이나 알림을 덮어쓴다 | `utils/NotificationAlarmManager.kt:114`, `:290-291`, `services/AlarmRingService.kt:90-91`, `:119-122` |
+| 34 | 알람이 울리는 순간이나 직후에 그 알람을 고쳐 저장하면 새 설정과 엇갈린다. 이미 발송된 알람은 그 순간 저장된 새 설정으로 한 번 울릴 수 있다. "한 번만" 알람이면 그 울림을 해제할 때, 또는 저장 직후 앞선 울림의 해제가 처리될 때 알람이 꺼져 새 시각에는 울리지 않는다. 해제는 DB의 지금 값만 보므로 울리던 것과 새로 저장한 것을 가리지 못한다. 오래된 발송을 걸러 낼 수도 있지만, 잘못 가리면 울려야 할 알람을 놓치므로 그대로 둔 선택이다 | `services/AlarmRingService.kt:331-359`, `:371-383`, `:411-441`, `ui/viewmodels/AlarmViewModel.kt:74-84` |
 | 35 | 울리지 못함 알림에 알람 라벨이 없어 제목이 "알람"으로만 나온다. 타이머는 이름이 나온다 | `services/AlarmRingService.kt:124-126`, `:232` |
+| 37 | 일시정지한 타이머를 앱에서 시작한 직후(DB를 읽는 사이) 알림의 "중지"를 누르면 타이머가 중지됐다가 다시 시작된다. 알림의 중지는 기다리는 시작 요청을 버리지 않는다. 앱의 리셋·삭제는 버린다 | `services/TimerForegroundService.kt:814-833`, `:327-334` |
+| 38 | 시간 추가도 DB를 읽은 뒤 명령을 보내고 실행 구분이 없어, 그사이 리셋하고 다시 시작하면 옛 추가가 새 실행에 붙을 수 있다. 지금은 부르는 화면이 없어 드러나지 않는다 | `ui/viewmodels/CustomTimerViewModel.kt:397-418`, `services/TimerForegroundService.kt:782-812` |
+| 39 | 리셋 직후 다시 시작하면 리셋이 DB에 쓰이기 전 값을 읽을 수 있다. 그러면 전체 시간이 아니라 리셋 전 남은 시간으로 시작하거나, 아직 실행 중으로 보여 시작이 무시된다. 이번 수정 전부터 있던 것이다 | `ui/viewmodels/CustomTimerViewModel.kt:336-361`, `:377-390` |
+| 40 | 시작 명령을 보낸 직후, 서비스가 받기 전에 프로세스가 죽으면 그 시작은 무시된다. 시작 요청 번호가 메모리에만 있어 다시 뜬 서비스가 받아들이지 않는다. 타이머는 멈춘 상태로 남는다 | `services/TimerForegroundService.kt:137-178`, `:561-576` |
 
 ### 알고 둔 선택
 
@@ -241,13 +245,18 @@
 - [ ] 화면을 끈 채 수 분 넘는 타이머가 제때 끝나는지
 - [ ] 타이머가 도는 중에 프로세스를 죽이거나 재부팅했을 때 이어지거나 정리되는지
 - [ ] 타이머 실행 중에 시계를 바꾸고 재부팅했을 때 남은 시간으로 이어지는지
+- [ ] 타이머의 시작과 리셋을 빠르게 이어 눌렀을 때 타이머가 돌지 않는지
+- [ ] 리셋한 뒤 다시 시작하면 전체 시간으로 정상으로 도는지
+- [ ] 시작을 누른 뒤 목록이 곧바로 실행 중으로 바뀌는지. 이제 DB와 화면에는 서비스가 알린다
+- [ ] 알람을 끄거나 지우면 예약이 사라지고, 반복 알람이 울린 뒤 다음 반복이 잡히는지
+      (`adb shell dumpsys alarm | grep com.semo.alarm`)
 - [ ] Android 14에서 울림·타이머·수면 포그라운드 서비스가 막히지 않고 시작되는지
 - [ ] 수면 알림의 "기상" 버튼으로 기록이 끝나고 화면에 반영되는지
 - [ ] DB 버전 12인 기존 설치 위에 업데이트해도 데이터가 남는지
 
 ### 아직 결함인지 모르는 것
 - [ ] 포그라운드 승격이 거부됐을 때 울림과 타이머가 이어지는지, 시스템이 앱을 중단시키지 않는지. 코드는 예외를 잡고 이어 간다
-      (`services/AlarmRingService.kt:782-799`의 `showForeground`, `services/TimerForegroundService.kt:515-525`의 `enterForeground`)
+      (`services/AlarmRingService.kt:782-799`의 `showForeground`, `services/TimerForegroundService.kt:630-640`의 `enterForeground`)
 - [ ] 타이머 볼륨 0%에서 손잡이와 막대가 회색으로 보이는지. 레이아웃이 네온 블루 틴트를 지정해
       (`app/src/main/res/layout/activity_add_edit_timer.xml:387-389`) 코드에서 바꾼 회색이 덮일 수 있다
 - [ ] 타이머가 도는 동안 목록이 매초 깜빡이거나 롱클릭이 끊기는지
@@ -292,33 +301,35 @@
 
 | 문제 | 해결방법 | 위치 | 커밋 |
 |---|---|---|---|
-| 알람을 끄거나 지워도 그 시각에 울림 | 예약과 취소가 같은 PendingIntent를 쓴다. 울리기 전에 DB에서 꺼짐·삭제를 확인한다 | `utils/NotificationAlarmManager.kt:179-186`, `:235-248`, `services/AlarmRingService.kt:411-429` | `cdb3303`, `e8876ab` |
-| 요일을 무시하고, 한 번 울린 뒤 반복이 끊김 | 요일을 반영해 다음 시각을 구하고, 울린 직후 다음 반복을 예약한다 | `utils/NotificationAlarmManager.kt:42-68`, `:122-126`, `receivers/AlarmNotificationReceiver.kt:44-59` | `cdb3303` |
+| 알람을 끄거나 지워도 그 시각에 울림 | 예약과 취소가 같은 PendingIntent를 가리킨다. 울리기 전에 DB에서 꺼짐·삭제를 확인한다 | `utils/NotificationAlarmManager.kt:201-208`, `:256-294`, `services/AlarmRingService.kt:411-429` | `cdb3303`, `e8876ab` |
+| 요일을 무시하고, 한 번 울린 뒤 반복이 끊김 | 요일을 반영해 다음 시각을 구하고, 울린 직후 다음 반복을 예약한다 | `utils/NotificationAlarmManager.kt:42-68`, `:144-148`, `receivers/AlarmNotificationReceiver.kt:46-61` | `cdb3303` |
 | 재부팅 뒤 알람이 복원되지 않음 | 켜진 알람을 DB에서 읽어 다시 예약한다. 시간대·시각 변경, 앱 업데이트, 권한 허용, 앱을 열 때도 한다 | `receivers/BootReceiver.kt:43-68`, `ui/viewmodels/AlarmViewModel.kt:40-48` | `cdb3303`, `67cfe93` |
 | 두 알람이 함께 울리면 하나를 끌 수 없음 | 알림과 PendingIntent의 id가 항목마다 다르다 | `services/AlarmRingService.kt:119-122`, `:496-514` | `e8876ab` |
 | "정지" 버튼이 아무것도 끄지 않음 | 버튼을 없앴다. 해제와 스누즈만 남았다 | `ui/activities/AlarmFullScreenActivity.kt:220-228` | `e8876ab` |
 | 기본음이 아닌 소리를 고르면 무음 | 재생에 실패하면 기본 알람음, 알림음, 벨소리, 진동 차례로 넘어간다 (고른 소리가 반영되지 않는 문제는 7번) | `services/AlarmRingService.kt:603-660` | `e8876ab` |
 | 울리는 동안 프로세스를 붙잡는 장치가 없고 알림에 해제 버튼이 없음 | 포그라운드 서비스가 울림을 맡고, 알림에 해제·스누즈 버튼이 있다. 울리는 중에 앱을 열면 해제 화면으로 간다 | `services/AlarmRingService.kt`, `ui/activities/MainActivity.kt:151-155` | `e8876ab` |
-| 스누즈한 "한 번만" 알람이 해제해도 안 꺼지고, 스누즈 예약이 취소되지 않음 | 스누즈도 원래 알람 id로 울리고, 알람을 취소할 때 스누즈 예약도 취소한다 | `utils/NotificationAlarmManager.kt:179-227` | `cdb3303` |
-| 알림 채널의 소리·진동이 앱 소리와 겹침 | 소리·진동이 없는 새 채널을 쓰고 옛 채널은 지운다 | `utils/NotificationAlarmManager.kt:254-275` | `e8876ab` |
+| 스누즈한 "한 번만" 알람이 해제해도 안 꺼지고, 스누즈 예약이 취소되지 않음 | 스누즈도 원래 알람 id로 울리고, 알람을 취소할 때 스누즈 예약도 취소한다 | `utils/NotificationAlarmManager.kt:201-249` | `cdb3303` |
+| 알림 채널의 소리·진동이 앱 소리와 겹침 | 소리·진동이 없는 새 채널을 쓰고 옛 채널은 지운다 | `utils/NotificationAlarmManager.kt:300-321` | `e8876ab` |
 | 목록을 그릴 때마다 알람을 다시 켬 | 값을 넣는 동안 스위치 리스너를 뗀다 | `ui/adapters/AlarmAdapter.kt:53-61` | `cdb3303` |
 | 울릴 내용을 DB에서 읽는 중에 끄거나 지운 알람이 울림 | 끄거나 지우면 읽는 중인 요청을 바로 무효로 만든다. 울리기 시작한 순간과 겹치면 곧바로 멈춘다 | `services/AlarmRingService.kt:149-160` (`stopAlarm`), `:331-359` (`handleRing`) | `6f71589` |
 | 리시버에서 울림 서비스로 넘어가는 사이 WakeLock이 없어 기기가 다시 잠들 수 있음 | 시작하는 쪽이 10초짜리 WakeLock을 잡아 넘겨주고, 서비스는 `ACTION_RING`을 받자마자 DB를 읽기 전에 제 WakeLock을 잡는다 | `services/AlarmRingService.kt:174-208` (`startRing`), `:304-309` | `6f71589` |
 | 서비스 시작이 둘 다 거부되면 아무 흔적이 없음 | "울리지 못했습니다" 알림을 남긴다. 알림 권한이 없으면 보이지 않는다 | `services/AlarmRingService.kt:185-187`, `:213-250` | `6f71589` |
-| 예약 잠금이 화면에만 있어, 리시버가 먼저 읽은 옛 시각이 방금 저장한 예약을 덮을 수 있음 | 잠금을 `NotificationAlarmManager.withScheduleLock`으로 옮겨 화면, 두 리시버, 울림 서비스의 해제·스누즈가 함께 쓴다 | `utils/NotificationAlarmManager.kt:95-102`, `ui/viewmodels/AlarmViewModel.kt:55-61`, `receivers/BootReceiver.kt:60-64`, `receivers/AlarmNotificationReceiver.kt:48-53`, `services/AlarmRingService.kt:374-382`, `:396-403` | `93961b4`, `b47d671` |
+| 예약 잠금이 화면에만 있어, 리시버가 먼저 읽은 옛 시각이 방금 저장한 예약을 덮을 수 있음 | 잠금을 `NotificationAlarmManager.withScheduleLock`으로 옮겨 화면, 두 리시버, 울림 서비스의 해제·스누즈가 함께 쓴다 | `utils/NotificationAlarmManager.kt:116-123`, `ui/viewmodels/AlarmViewModel.kt:55-61`, `receivers/BootReceiver.kt:60-64`, `receivers/AlarmNotificationReceiver.kt:50-55`, `services/AlarmRingService.kt:374-382`, `:396-403` | `93961b4`, `b47d671` |
+| 울린 직후 같은 알람을 1분 안쪽의 새 시각으로 저장하면, 다음 반복 예약이 그것을 다음 반복일(요일이 하나면 다음 주)로 밀어 버림 | 예약에 울릴 시각(`EXTRA_TRIGGER_AT`)을 싣고, 울린 시각과 지금 가운데 늦은 쪽(`nextRepeatBaseMillis`) 뒤의 첫 반복을 잡는다. 울린 시각이 없거나 지금보다 1분 넘게 뒤면 전처럼 지금+1분을 쓴다. 취소는 걸린 예약을 `FLAG_NO_CREATE`로 찾기만 해, 발송 중인 예약에 실린 값을 지우지 않는다 | `utils/NotificationAlarmManager.kt:70-89`, `:144-148`, `:201-208`, `:277-284`, `receivers/AlarmNotificationReceiver.kt:38-56` | `0492780` |
 | 쓰이지 않는 옛 알람 경로가 외부에 열려 있음 | `AlarmScheduler`, `AlarmReceiver`, `AlarmService`를 지웠다 | 삭제 | `cdb3303`, `e8876ab` |
 
 #### 타이머
 
 | 문제 | 해결방법 | 위치 | 커밋 |
 |---|---|---|---|
-| 실행 중에 시계를 바꾼 뒤 재부팅하면 종료를 놓침 | 실행 중인 타이머를 다시 맞출 때 끝나는 시각 기록도 지금 시계 기준으로 다시 적는다. 시계가 바뀌면 `BootReceiver`가 이 일을 부른다 | `services/TimerForegroundService.kt:91-97`, `:296-306` (`refreshRunningTimerEnd`) | `0cd280b` |
-| 종료 명령에 실행 구분이 없어, 그사이 다시 시작한 같은 타이머를 건드릴 수 있음 | 종료 명령에 끝난 실행의 끝나는 시각을 싣고, 서비스가 같은 실행을 들고 있을 때만 카운트다운을 내려놓는다 | `services/TimerForegroundService.kt:210-214`, `:738-745` (`onTimerFinishedElsewhere`) | `0cd280b` |
-| 프로세스가 죽으면 타이머가 "실행 중"으로 굳음 | 끝나는 시각을 따로 저장하고, 앱 시작·재부팅·타이머 화면을 열 때 상태를 맞춘다 | `utils/TimerEndStore.kt`, `services/TimerForegroundService.kt:116-127`, `:258-348` | `beb0ed3` |
+| 실행 중에 시계를 바꾼 뒤 재부팅하면 종료를 놓침 | 실행 중인 타이머를 다시 맞출 때 끝나는 시각 기록도 지금 시계 기준으로 다시 적는다. 시계가 바뀌면 `BootReceiver`가 이 일을 부른다 | `services/TimerForegroundService.kt:91-97`, `:402-412` (`refreshRunningTimerEnd`) | `0cd280b` |
+| 종료 명령에 실행 구분이 없어, 그사이 다시 시작한 같은 타이머를 건드릴 수 있음 | 종료 명령에 끝난 실행의 끝나는 시각을 싣고, 서비스가 같은 실행을 들고 있을 때만 카운트다운을 내려놓는다 | `services/TimerForegroundService.kt:266-270`, `:853-860` (`onTimerFinishedElsewhere`) | `0cd280b` |
+| 프로세스가 죽으면 타이머가 "실행 중"으로 굳음 | 끝나는 시각을 따로 저장하고, 앱 시작·재부팅·타이머 화면을 열 때 상태를 맞춘다 | `utils/TimerEndStore.kt`, `services/TimerForegroundService.kt:116-127`, `:364-454` | `beb0ed3` |
 | 화면이 꺼진 동안 종료가 늦음 | 끝나는 시각에 정확한 알람을 건다 | `receivers/TimerAlarmReceiver.kt:44-74` | `beb0ed3` |
 | 타이머별 소리·볼륨·진동이 종료 때 쓰이지 않음 | 울림 서비스가 타이머에 저장된 값을 읽어 울린다 | `services/AlarmRingService.kt:444-466` | `e8876ab` |
 | 종료 알림이 타이머를 구분하지 않음 | 알림 id가 타이머마다 다르다 | `services/AlarmRingService.kt:119-122` | `e8876ab` |
-| 실행 중 타이머를 지워도 계속 돌고 울림 | 지울 때 카운트다운, 알림, 종료 알람을 함께 없앤다 | `ui/viewmodels/CustomTimerViewModel.kt:257-271`, `services/TimerForegroundService.kt:222-228` | `beb0ed3` |
+| 시작을 누른 직후 리셋하거나 지우면, 뒤늦게 도착한 시작 명령으로 타이머가 되살아나 울림 | 시작을 누른 순간 요청 번호를 받아(`newStartRequest`) 명령에 싣고(`requestStart`), 서비스는 그 요청이 살아 있을 때만 시작한다. 리셋·삭제는 `discardTimer`에서 기다리는 요청을 버린다. DB의 실행 상태도 서비스가 요청을 받아들일 때만 쓴다 | `services/TimerForegroundService.kt:137-178` (`TimerStartRequests`), `:278-334`, `:561-576`, `ui/viewmodels/CustomTimerViewModel.kt:336-361` | `a92476a` |
+| 실행 중 타이머를 지워도 계속 돌고 울림 | 지울 때 카운트다운, 알림, 종료 알람을 함께 없앤다 | `ui/viewmodels/CustomTimerViewModel.kt:256-272`, `services/TimerForegroundService.kt:327-334` | `beb0ed3` |
 
 #### 수면·리포트·데이터·빌드
 
