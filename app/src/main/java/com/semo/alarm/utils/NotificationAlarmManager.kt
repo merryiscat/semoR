@@ -6,16 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
-import com.semo.alarm.R
 import com.semo.alarm.data.entities.Alarm
 import com.semo.alarm.receivers.AlarmNotificationReceiver
-import com.semo.alarm.ui.activities.MainActivity
-import com.semo.alarm.ui.activities.AlarmFullScreenActivity
+import com.semo.alarm.services.AlarmRingService
 import java.util.*
 
 private val DAY_OF_WEEK_BY_KEY = mapOf(
@@ -71,15 +66,21 @@ internal fun nextAlarmTimeMillis(
 }
 
 /**
- * 알람 예약·취소와 알림 채널을 맡는다.
- * 예약한 시각이 되면 AlarmManager가 AlarmNotificationReceiver로 브로드캐스트를 보낸다.
+ * 알람 예약·취소와 울림용 알림 채널을 맡는다.
+ * 예약한 시각이 되면 AlarmManager가 AlarmNotificationReceiver로 브로드캐스트를 보내고,
+ * 울림 자체는 AlarmRingService가 한다.
  */
 class NotificationAlarmManager(private val context: Context) {
     
     companion object {
         private const val TAG = "NotificationAlarmManager"
-        const val ALARM_CHANNEL_ID = "alarm_notifications"
-        const val NOTIFICATION_ID_BASE = 10000
+        
+        // 울리는 알람·타이머의 알림 채널. 소리와 진동은 AlarmRingService가 직접 내므로 채널은 조용하다.
+        const val RING_CHANNEL_ID = "alarm_ringing"
+        
+        // 소리와 진동이 걸려 있던 옛 채널. 채널 설정은 만든 뒤에 바꿀 수 없어 지우고 새 id를 쓴다.
+        private const val LEGACY_ALARM_CHANNEL_ID = "alarm_notifications"
+        
         const val ACTION_SHOW_ALARM = "SHOW_ALARM_NOTIFICATION"
         const val EXTRA_ALARM_ID = "alarm_id"
         
@@ -162,7 +163,7 @@ class NotificationAlarmManager(private val context: Context) {
     }
     
     /**
-     * 알람 취소 - 스누즈로 잡아 둔 예약도 함께 취소한다
+     * 알람 취소 - 스누즈로 잡아 둔 예약도 함께 취소하고, 지금 울리는 중이면 울림도 멈춘다
      */
     fun cancelAlarm(alarmId: Int) {
         Log.d(TAG, "Canceling notification alarm: ID=$alarmId")
@@ -170,8 +171,7 @@ class NotificationAlarmManager(private val context: Context) {
         alarmManager.cancel(createAlarmPendingIntent(alarmId))
         alarmManager.cancel(createAlarmPendingIntent(alarmId, isSnooze = true))
         
-        // 기존 알림도 취소
-        notificationManager.cancel(NOTIFICATION_ID_BASE + alarmId)
+        AlarmRingService.stopAlarm(context, alarmId)
     }
     
     /**
@@ -237,130 +237,29 @@ class NotificationAlarmManager(private val context: Context) {
     }
     
     /**
-     * 알림 채널 생성
+     * 울림용 알림 채널 생성.
+     * 전체 화면 인텐트와 헤드업이 뜨도록 중요도는 높게 두되 소리와 진동은 끈다.
      */
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationManager.deleteNotificationChannel(LEGACY_ALARM_CHANNEL_ID)
+            
             val channel = NotificationChannel(
-                ALARM_CHANNEL_ID,
-                "🐱 메리 캐릭터 알람",
-                NotificationManager.IMPORTANCE_MAX
+                RING_CHANNEL_ID,
+                "알람·타이머 울림",
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "메리가 알람 시간에 풀스크린으로 나타납니다"
-                setShowBadge(true)
+                description = "울리는 알람과 끝난 타이머"
+                setShowBadge(false)
                 setBypassDnd(true)
+                setSound(null, null)
+                enableVibration(false)
                 enableLights(true)
                 lightColor = 0xFF00D4FF.toInt() // 네온 블루
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 1000, 500, 1000)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                
-                // 풀스크린 인텐트 허용을 위한 설정
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    setAllowBubbles(true)
-                }
-                
-                // 알람음 설정
-                val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-                setSound(alarmSound, audioAttributes)
             }
             
             notificationManager.createNotificationChannel(channel)
-            Log.d(TAG, "Notification channel created")
         }
-    }
-    
-    /**
-     * 타이머 완료 알림 표시 - 지속적인 알람
-     */
-    fun showTimerCompleteNotification(timerName: String) {
-        Log.d(TAG, "Showing persistent timer complete notification: $timerName")
-        
-        // 🐱 메리 캐릭터 풀스크린 타이머 Intent (타이머용 더미 알람 생성)
-        val timerAlarm = Alarm(
-            id = -1,
-            time = "00:00",
-            label = "⏰ $timerName 완료!",
-            isActive = true,
-            days = "once",
-            soundUri = "",
-            volume = 1.0f,
-            vibrationEnabled = true,
-            snoozeEnabled = false,
-            snoozeInterval = 5
-        )
-        
-        val fullScreenIntent = Intent(context, AlarmFullScreenActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            putExtra(AlarmFullScreenActivity.EXTRA_ALARM, timerAlarm)
-            putExtra(AlarmFullScreenActivity.EXTRA_ALARM_ID, -1)
-        }
-        
-        val fullScreenPendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            fullScreenIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        )
-
-        // 백업용 MainActivity Intent
-        val mainIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        
-        val mainPendingIntent = PendingIntent.getActivity(
-            context,
-            1,
-            mainIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        )
-        
-        // Dismiss action
-        val dismissIntent = Intent(context, AlarmNotificationReceiver::class.java).apply {
-            action = "DISMISS_TIMER_ALARM"
-            putExtra("timer_name", timerName)
-        }
-        val dismissPendingIntent = PendingIntent.getBroadcast(
-            context,
-            NOTIFICATION_ID_BASE + 1001,
-            dismissIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        )
-        
-        val notification = NotificationCompat.Builder(context, ALARM_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_timer)
-            .setContentTitle("🐱 메리가 타이머 완료를 알려줘요!")
-            .setContentText("⏰ $timerName - 메리를 만나보세요")
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(false)
-            .setOngoing(true)
-            .setVibrate(longArrayOf(0, 1000, 500, 1000, 500, 1000))
-            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-            .setContentIntent(fullScreenPendingIntent)
-            .setFullScreenIntent(fullScreenPendingIntent, true)
-            .addAction(R.drawable.ic_close_white, "끄기", dismissPendingIntent)
-            .build()
-        
-        // Make notification persistent and high priority
-        notification.flags = notification.flags or android.app.Notification.FLAG_INSISTENT or android.app.Notification.FLAG_NO_CLEAR
-        
-        notificationManager.notify(NOTIFICATION_ID_BASE + 1000, notification)
-        Log.d(TAG, "Persistent timer complete notification displayed: $timerName")
-    }
-    
-    /**
-     * 타이머 알람 해제
-     */
-    fun dismissTimerAlarm() {
-        notificationManager.cancel(NOTIFICATION_ID_BASE + 1000)
-        Log.d(TAG, "Timer alarm dismissed")
     }
 }
