@@ -36,6 +36,8 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
         }
 
         val alarmId = intent.getIntExtra(NotificationAlarmManager.EXTRA_ALARM_ID, -1)
+        // 앱 업데이트 전에 걸린 예약에는 울릴 시각이 없다
+        val firedAtMillis = intent.getLongExtra(NotificationAlarmManager.EXTRA_TRIGGER_AT, 0L).takeIf { it > 0L }
         Log.d(TAG, "Alarm fired: ID=$alarmId")
 
         // 울림을 가장 먼저, 예약 잠금을 기다리지 않고 시작한다. 지워졌거나 꺼진 알람인지는 서비스가 DB를 보고 거른다.
@@ -48,7 +50,7 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
                 NotificationAlarmManager.withScheduleLock {
                     val alarm = alarmRepository.getAlarmById(alarmId)
                     if (alarm != null && alarm.isActive) {
-                        NotificationAlarmManager(context).scheduleNextRepeat(alarm)
+                        NotificationAlarmManager(context).scheduleNextRepeat(alarm, firedAtMillis)
                     }
                 }
             } catch (e: Exception) {
