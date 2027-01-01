@@ -19,6 +19,10 @@ class AlarmRepository @Inject constructor(
         return alarmDao.getActiveAlarms()
     }
     
+    suspend fun getActiveAlarmList(): List<Alarm> {
+        return alarmDao.getActiveAlarmList()
+    }
+    
     suspend fun getAlarmById(id: Int): Alarm? {
         return alarmDao.getAlarmById(id)
     }
