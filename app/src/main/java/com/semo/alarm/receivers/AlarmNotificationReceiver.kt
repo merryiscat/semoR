@@ -55,7 +55,7 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
         Log.d(TAG, "🔔 AlarmNotificationReceiver triggered! Action: ${intent.action}")
         
         when (intent.action) {
-            "SHOW_ALARM_NOTIFICATION" -> {
+            NotificationAlarmManager.ACTION_SHOW_ALARM -> {
                 handleAlarmNotification(context, intent)
             }
             ACTION_DISMISS -> {
@@ -74,20 +74,41 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
     }
     
     /**
+     * DB 작업이 끝날 때까지 브로드캐스트를 붙잡아 프로세스가 먼저 정리되지 않게 한다.
+     * 소리·화면은 메인 스레드에서 다루고, DB 조회는 Room이 알아서 백그라운드로 보낸다.
+     */
+    private fun launchAsync(block: suspend () -> Unit) {
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to handle alarm broadcast", e)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+    
+    /**
      * 알람 알림 표시 및 사운드/진동 시작
+     * 예약이 남아 있었더라도 DB에 없거나 꺼진 알람은 울리지 않는다.
      */
     private fun handleAlarmNotification(context: Context, intent: Intent) {
-        val alarmId = intent.getIntExtra("alarm_id", -1)
-        val alarm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra("alarm", Alarm::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra("alarm")
-        }
+        val alarmId = intent.getIntExtra(NotificationAlarmManager.EXTRA_ALARM_ID, -1)
         
-        Log.d(TAG, "Processing alarm notification: ID=$alarmId, Alarm=${alarm?.time}")
-        
-        if (alarm != null) {
+        launchAsync {
+            val alarm = alarmRepository.getAlarmById(alarmId)
+            if (alarm == null || !alarm.isActive) {
+                Log.w(TAG, "Ignoring alarm $alarmId - deleted or turned off")
+                return@launchAsync
+            }
+            
+            Log.d(TAG, "Processing alarm notification: ID=$alarmId, Time=${alarm.time}")
+            
+            // 울리는 쪽에서 문제가 생겨도 반복이 끊기지 않도록 다음 반복부터 예약
+            NotificationAlarmManager(context).scheduleNextRepeat(alarm)
+            
             // 🔥 최우선: 화면 켜기 및 풀스크린 실행 (알림보다 먼저)
             wakeUpScreenAndStartFullScreen(context, alarm)
             
@@ -97,8 +118,6 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
             // 사운드와 진동 시작  
             playAlarmSound(context, alarm)
             startVibration(context, alarm)
-        } else {
-            Log.e(TAG, "Received null alarm!")
         }
     }
     
@@ -109,6 +128,28 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
         val alarmId = intent.getIntExtra("alarm_id", -1)
         Log.d(TAG, "🔇 Dismissing alarm: $alarmId")
         
+        stopRinging(context, alarmId)
+        
+        // 🔧 "한 번만" 알람인 경우 DB에서 자동 비활성화 (스누즈를 거쳤어도 id는 원래 알람 것)
+        if (alarmId != -1) {
+            launchAsync {
+                val alarm = alarmRepository.getAlarmById(alarmId)
+                if (alarm != null && alarm.days == "once") {
+                    alarmRepository.updateAlarmStatus(alarmId, false)
+                    // 울린 뒤 재부팅·시각 변경으로 다음 날 예약이 다시 잡혔을 수 있다
+                    NotificationAlarmManager(context).cancelAlarm(alarmId)
+                    Log.d(TAG, "✅ Disabled 'once only' alarm $alarmId")
+                }
+            }
+        }
+        
+        Log.d(TAG, "✅ Alarm $alarmId completely dismissed")
+    }
+    
+    /**
+     * 울리고 있는 알람의 알림·소리·진동을 멈춘다
+     */
+    private fun stopRinging(context: Context, alarmId: Int) {
         // 1. 알림 취소
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(NotificationAlarmManager.NOTIFICATION_ID_BASE + alarmId)
@@ -145,26 +186,6 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
         
         // 4. 진동 중지
         stopVibration(context)
-        
-        // 🔧 5. "한 번만" 알람인 경우 DB에서 자동 비활성화
-        if (alarmId != -1) {
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val alarm = alarmRepository.getAlarmById(alarmId)
-                    if (alarm != null && alarm.days == "once") {
-                        Log.d(TAG, "🔧 Disabling 'once only' alarm after execution: $alarmId")
-                        alarmRepository.updateAlarmStatus(alarmId, false)
-                        Log.d(TAG, "✅ Successfully disabled 'once only' alarm $alarmId")
-                    } else if (alarm != null) {
-                        Log.d(TAG, "ℹ️ Alarm $alarmId is not 'once only' (days: ${alarm.days}) - keeping active")
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "❌ Failed to check/disable 'once only' alarm $alarmId", e)
-                }
-            }
-        }
-        
-        Log.d(TAG, "✅ Alarm $alarmId completely dismissed")
     }
     
     /**
@@ -172,59 +193,19 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
      */
     private fun handleSnoozeAlarm(context: Context, intent: Intent) {
         val alarmId = intent.getIntExtra("alarm_id", -1)
-        val alarm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra("alarm", Alarm::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra("alarm")
-        }
-        
         Log.d(TAG, "😴 Snoozing alarm: $alarmId")
         
-        if (alarm != null && alarm.snoozeEnabled) {
-            // 1. 현재 알림 취소
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.cancel(NotificationAlarmManager.NOTIFICATION_ID_BASE + alarmId)
-            
-            // 2. MediaPlayer 중지 및 해제 (dismiss와 동일한 로직)
-            activeMediaPlayers[alarmId]?.let { mediaPlayer ->
-                try {
-                    if (mediaPlayer.isPlaying) {
-                        mediaPlayer.stop()
-                        Log.d(TAG, "🔇 MediaPlayer stopped for snoozed alarm $alarmId")
-                    }
-                    mediaPlayer.release()
-                    Log.d(TAG, "🔇 MediaPlayer released for snoozed alarm $alarmId")
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error stopping MediaPlayer for snoozed alarm $alarmId", e)
-                }
-                activeMediaPlayers.remove(alarmId)
+        stopRinging(context, alarmId)
+        
+        launchAsync {
+            val alarm = alarmRepository.getAlarmById(alarmId)
+            if (alarm != null && alarm.isActive && alarm.snoozeEnabled) {
+                NotificationAlarmManager(context).scheduleSnoozeAlarm(alarm)
+                Log.d(TAG, "😴 Alarm $alarmId snoozed for ${alarm.snoozeInterval} minutes")
+            } else {
+                Log.w(TAG, "Not snoozing alarm $alarmId - deleted, turned off or snooze disabled")
             }
-            
-            // 3. 전역 MediaPlayer도 정리
-            activeMediaPlayer?.let { mediaPlayer ->
-                try {
-                    if (mediaPlayer.isPlaying) {
-                        mediaPlayer.stop()
-                    }
-                    mediaPlayer.release()
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error stopping global MediaPlayer for snooze", e)
-                }
-                activeMediaPlayer = null
-            }
-            
-            // 4. 스누즈 간격 후 다시 알람 설정
-            val alarmManager = NotificationAlarmManager(context)
-            alarmManager.scheduleSnoozeAlarm(alarm)
-            
-            Log.d(TAG, "😴 Alarm snoozed for ${alarm.snoozeInterval} minutes")
         }
-        
-        // 5. 진동 중지
-        stopVibration(context)
-        
-        Log.d(TAG, "✅ Alarm $alarmId snoozed successfully")
     }
     
     /**

@@ -115,13 +115,16 @@
             android:exported="false"
             android:directBootAware="true" />
 
-        <!-- 부팅 완료 수신자 -->
+        <!-- 부팅·시각 변경·앱 업데이트 뒤 알람을 다시 예약하는 수신자 -->
         <receiver
             android:name=".receivers.BootReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

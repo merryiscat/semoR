@@ -37,13 +37,6 @@ class AlarmAdapter(
                 }
             }
             
-            binding.switchAlarm.setOnCheckedChangeListener { _, isChecked ->
-                val position = adapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onAlarmToggle(getItem(position), isChecked)
-                }
-            }
-            
             binding.btnDelete.setOnClickListener {
                 val position = adapterPosition
                 if (position != RecyclerView.NO_POSITION) {
@@ -56,7 +49,16 @@ class AlarmAdapter(
             binding.textViewTime.text = alarm.time
             binding.textViewLabel.text = alarm.label.ifEmpty { "알람" }
             binding.textViewDays.text = formatDays(alarm.getDaysAsList())
+            
+            // 값을 넣는 동안에는 리스너를 떼어 사용자가 누를 때만 반응하게 한다
+            binding.switchAlarm.setOnCheckedChangeListener(null)
             binding.switchAlarm.isChecked = alarm.isActive
+            binding.switchAlarm.setOnCheckedChangeListener { _, isChecked ->
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    onAlarmToggle(getItem(position), isChecked)
+                }
+            }
             
             // 활성화 상태에 따른 시각적 피드백 - 세모알 아이덴티티 색상 적용
             val context = binding.root.context
