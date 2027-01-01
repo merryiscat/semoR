@@ -82,6 +82,21 @@ internal fun hasTimerEnded(end: TimerEnd, now: TimerClock): Boolean {
 }
 
 /**
+ * 서비스가 지금 돌리고 있는 타이머의 끝나는 시각 기록을 지금 시계 기준으로 다시 적는다.
+ *
+ * 서비스가 돌리고 있다면 그 기록은 이번 부팅에서 적은 것이므로 남은 시간은 부팅 뒤 흐른 시간으로 잰다.
+ * 그래서 [TimerEnd.elapsedMillis]는 그대로 두고(서비스의 카운트다운, 종료 알람과 같은 값이다) 시계 시각만 고친다.
+ * 실행 중에 시계를 바꿨을 때 이렇게 해 두지 않으면, 재부팅한 뒤 시계 시각으로 잴 때 바꾼 만큼 어긋난다.
+ */
+internal fun refreshRunningTimerEnd(end: TimerEnd, now: TimerClock): TimerEnd {
+    val remainingMillis = end.elapsedMillis - now.elapsedMillis
+    return end.copy(
+        wallMillis = now.wallMillis + remainingMillis,
+        bootCount = now.bootCount
+    )
+}
+
+/**
  * DB에 실행 중으로 남은 타이머를 어떻게 되돌릴지
  */
 internal sealed class TimerRecovery {
@@ -133,6 +148,7 @@ class TimerForegroundService : Service() {
         private const val NOTIFICATION_ID_BASE = 2000 // 기본 ID
         private const val CHANNEL_ID = "timer_foreground_channel"
         private const val DEFAULT_TIMER_NAME = "타이머"
+        private const val NO_RUN = -1L
         
         // Service actions
         const val ACTION_START_TIMER = "START_TIMER"
@@ -148,6 +164,7 @@ class TimerForegroundService : Service() {
         const val EXTRA_TIMER_ID = "timer_id"
         const val EXTRA_ADD_SECONDS = "add_seconds"
         private const val EXTRA_TIMER_IDS = "timer_ids"
+        private const val EXTRA_END_ELAPSED_MILLIS = "end_elapsed_millis"
         
         // Broadcast actions for UI updates
         const val BROADCAST_TIMER_UPDATE = "com.semo.alarm.TIMER_UPDATE"
@@ -190,9 +207,10 @@ class TimerForegroundService : Service() {
             // 종료를 울린다. 타이머 서비스가 돌고 있다면 아직 포그라운드인 지금 울림 서비스를 시작해야 한다.
             AlarmRingService.ringTimer(appContext, timerId, end.timerName.ifEmpty { DEFAULT_TIMER_NAME })
             
-            // 서비스가 이 타이머의 카운트다운을 들고 있으면 내려놓게 한다
+            // 서비스가 이 타이머의 카운트다운을 들고 있으면 내려놓게 한다.
+            // 어느 실행이 끝났는지 함께 알려, 그사이 같은 타이머가 다시 시작됐더라도 새 실행은 건드리지 않게 한다.
             if (timerId in trackedTimerIds) {
-                sendCommand(appContext, ACTION_TIMER_COMPLETE, timerId)
+                sendCommand(appContext, ACTION_TIMER_COMPLETE, timerId, endElapsedMillis = end.elapsedMillis)
             }
             return true
         }
@@ -276,8 +294,14 @@ class TimerForegroundService : Service() {
                         val end = store.get(timerId)
                         
                         if (timerId in trackedTimerIds) {
-                            // 서비스가 돌리고 있다. 재부팅·권한 변경으로 알람만 사라졌을 수 있어 다시 건다.
-                            if (end != null) TimerAlarmReceiver.schedule(context, timerId, end)
+                            // 서비스가 돌리고 있다. 시계가 바뀌었을 수 있으므로 끝나는 시각 기록을 지금 시계 기준으로
+                            // 다시 적고(남은 시간과 실행을 가리키는 값은 그대로다), 권한 변경으로 사라졌을 수 있는
+                            // 종료 알람을 다시 건다. 읽고 쓰는 사이에 멈추는 곳이 없어 그사이 종료가 끼어들지 못한다.
+                            if (end != null) {
+                                val refreshed = refreshRunningTimerEnd(end, store.now())
+                                store.put(timerId, refreshed)
+                                TimerAlarmReceiver.schedule(context, timerId, refreshed)
+                            }
                             continue
                         }
                         
@@ -360,10 +384,16 @@ class TimerForegroundService : Service() {
             LocalBroadcastManager.getInstance(context).sendBroadcast(intent)
         }
         
-        private fun sendCommand(context: Context, commandAction: String, timerId: Int) {
+        private fun sendCommand(
+            context: Context,
+            commandAction: String,
+            timerId: Int,
+            endElapsedMillis: Long? = null
+        ) {
             val intent = Intent(context, TimerForegroundService::class.java).apply {
                 action = commandAction
                 putExtra(EXTRA_TIMER_ID, timerId)
+                if (endElapsedMillis != null) putExtra(EXTRA_END_ELAPSED_MILLIS, endElapsedMillis)
             }
             try {
                 context.startService(intent)
@@ -381,7 +411,9 @@ class TimerForegroundService : Service() {
         val timerName: String,
         var remainingSeconds: Int,
         var isRunning: Boolean,
-        var countDownTimer: CountDownTimer? = null
+        var countDownTimer: CountDownTimer? = null,
+        // 지금 실행이 끝나는 시각(TimerEnd.elapsedMillis). 같은 타이머의 어느 실행인지 가리는 데 쓴다.
+        val endElapsedMillis: Long = NO_RUN
     )
     
     // 여러 타이머를 동시에 관리하는 Map (Key: timerId, Value: TimerInfo)
@@ -443,8 +475,9 @@ class TimerForegroundService : Service() {
                 stopTimer(timerId)
             }
             ACTION_TIMER_COMPLETE -> {
-                Log.d(TAG, "✅ Timer completed: ID=$timerId")
-                onTimerComplete(timerId)
+                val endElapsedMillis = intent.getLongExtra(EXTRA_END_ELAPSED_MILLIS, NO_RUN)
+                Log.d(TAG, "✅ Timer finished by the end alarm: ID=$timerId")
+                onTimerFinishedElsewhere(timerId, endElapsedMillis)
             }
             ACTION_ADD_TIME -> {
                 val addSeconds = intent.getIntExtra(EXTRA_ADD_SECONDS, 0)
@@ -547,7 +580,8 @@ class TimerForegroundService : Service() {
             timerId = timerId,
             timerName = end.timerName.ifEmpty { DEFAULT_TIMER_NAME },
             remainingSeconds = timerRemainingSeconds(end, now),
-            isRunning = true
+            isRunning = true,
+            endElapsedMillis = end.elapsedMillis
         )
         activeTimers[timerId] = timerInfo
         trackedTimerIds.add(timerId)
@@ -611,7 +645,7 @@ class TimerForegroundService : Service() {
         
         if (end == null) {
             // 종료 알람이 방금 종료를 처리했다. 서비스 쪽 상태만 치운다.
-            onTimerComplete(timerId)
+            dropTimer(timerId)
             return
         }
         
@@ -684,24 +718,45 @@ class TimerForegroundService : Service() {
     }
     
     /**
-     * 카운트다운이 끝났거나 종료 알람이 종료를 처리했을 때 서비스 쪽 상태를 치운다.
-     * 종료 자체(울림, DB)는 끝나는 시각 기록을 가져간 쪽이 한 번만 처리한다.
+     * 이 서비스의 카운트다운이 끝났다. 서비스 쪽 상태를 치우고 종료를 처리한다.
+     * 종료 알람이 먼저 처리했으면 끝나는 시각 기록이 이미 없어 울림과 DB는 다시 하지 않는다.
      */
     private fun onTimerComplete(timerId: Int) {
-        val timerInfo = activeTimers.remove(timerId)
-        trackedTimerIds.remove(timerId)
-        timerInfo?.countDownTimer?.cancel()
+        val timerInfo = dropTimer(timerId)
         
         // 종료 알람이 먼저 처리했거나 그사이 지워진 타이머면 false다
         if (finishTimer(this, timerId)) {
             saveTimerState(timerRepository, timerId, isRunning = false, remainingSeconds = 0)
             Log.d(TAG, "⏰ Timer '${timerInfo?.timerName}' completed successfully")
         }
+    }
+    
+    /**
+     * 종료 알람 쪽이 종료를 이미 처리했다([finishTimer]가 보낸 명령). 끝난 그 실행을 아직 들고 있을 때만 내려놓는다.
+     * 종료는 여기서 다시 처리하지 않는다: 같은 타이머가 그사이 다시 시작됐다면 끝나는 시각 기록은 새 실행의 것이다.
+     */
+    private fun onTimerFinishedElsewhere(timerId: Int, endElapsedMillis: Long) {
+        val timerInfo = activeTimers[timerId]
+        if (timerInfo == null || !timerInfo.isRunning || timerInfo.endElapsedMillis != endElapsedMillis) {
+            Log.d(TAG, "Timer $timerId is not on the run that finished, nothing to drop")
+            return
+        }
+        dropTimer(timerId)
+    }
+    
+    /**
+     * 서비스가 들고 있는 타이머를 내려놓는다: 카운트다운과 진행 알림만 없앤다. 끝나는 시각 기록과 DB는 건드리지 않는다.
+     */
+    private fun dropTimer(timerId: Int): TimerInfo? {
+        val timerInfo = activeTimers.remove(timerId)
+        trackedTimerIds.remove(timerId)
+        timerInfo?.countDownTimer?.cancel()
         
         // 고유 Notification ID 사용하여 진행 중 알림 제거
         notificationManager.cancel(getNotificationId(timerId))
         
         Log.d(TAG, "📊 Remaining active timers: ${activeTimers.size}")
+        return timerInfo
     }
     
     /**
