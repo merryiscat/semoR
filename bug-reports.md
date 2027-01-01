@@ -35,7 +35,7 @@
 - 두 값은 한 번만 예약되고, 해제해도 꺼지지 않는다(자동으로 꺼지는 것은 `once`뿐이다). 켜진 채 남아 있다가 앱을 열거나
   재부팅하면 다시 예약되므로, 정한 횟수와 상관없이 울린다.
 - 요일을 함께 골라도 요일은 저장되지 않는다. 목록에는 "한 번만"으로 보인다.
-- 위치: `ui/activities/AddEditAlarmActivity.kt:541-549`, `services/AlarmRingService.kt:376`,
+- 위치: `ui/activities/AddEditAlarmActivity.kt:542-550`, `services/AlarmRingService.kt:376`,
   `utils/NotificationAlarmManager.kt:255-263`, `ui/adapters/AlarmAdapter.kt:78-79`
 
 #### 7. 알람음을 골라도 기본 알람음으로 울린다
@@ -43,7 +43,7 @@
   알람음으로 울리므로 무음은 아니지만, 고른 것이 반영되지 않는다. "음악 파일에서 선택"도 파일을 고르지 않는다.
 - 같은 값으로 "테스트"를 누르면 재생에 실패했다는 메시지가 나온다.
 - 타이머의 "음악 파일 선택"은 아직 없는 기능이라는 안내만 나온다. 타이머의 나머지 소리는 주소로 저장된다.
-- 위치: `ui/activities/AddEditAlarmActivity.kt:516-525`, `:553`, `ui/activities/AddEditTimerActivity.kt:272-275`
+- 위치: `ui/activities/AddEditAlarmActivity.kt:517-526`, `:554`, `ui/activities/AddEditTimerActivity.kt:276-279`
 
 #### 8. 정확한 알람 권한이 없으면 알람 예약을 건너뛰고, 스누즈와 타이머 종료는 늦을 수 있다
 - 알람: 예약하지 않고 로그만 남긴다. 화면에는 저장됐다고 나오고 목록에는 켜진 알람으로 남는다. 권한을 다시 켜면 그때 예약된다.
@@ -68,7 +68,7 @@
 - 밤사이 시스템 업데이트로 재부팅되면 아침 알람을 놓칠 수 있다.
 - `AlarmNotificationReceiver`에 `directBootAware`가 켜져 있지만, 재부팅으로 예약이 사라진 뒤라 도움이 되지 않는다.
 - 고치려면 `LOCKED_BOOT_COMPLETED`를 받고, 잠금 해제 전에도 읽을 수 있는 저장소에 예약 정보를 두어야 한다.
-- 위치: `app/src/main/AndroidManifest.xml:112-123`, `receivers/BootReceiver.kt:43-68`
+- 위치: `app/src/main/AndroidManifest.xml:117-128`, `receivers/BootReceiver.kt:43-68`
 
 #### 36. 스누즈를 기다리는 중에 재부팅하면 그 스누즈가 울리지 않는다
 - 스누즈 예약은 AlarmManager에만 있고 DB나 다른 저장소에 남기지 않는다. 재부팅하면 사라지는데, `BootReceiver`와 앱을 열 때의
@@ -93,7 +93,7 @@
   누르거나 앱을 다시 시작하면 멈춘 상태로 정리된다.
 - 실행 중인 타이머의 시간·이름을 바꿔도 돌고 있는 카운트다운과 알림에는 반영되지 않는다.
 - 일시정지한 타이머의 시간을 바꿔도 예전 남은 시간으로 이어진다. 리셋해야 새 시간이 된다.
-- 위치: `ui/activities/AddEditTimerActivity.kt:529-551`, `data/dao/TimerTemplateDao.kt:52-53`
+- 위치: `ui/activities/AddEditTimerActivity.kt:533-555`, `data/dao/TimerTemplateDao.kt:52-53`
 
 #### 13. 타이머 화면의 LiveData 관찰자가 계속 쌓인다
 - `observeForever`를 걸고 떼지 않는다. 화면에 돌아오거나 타이머를 시작·리셋할 때마다 늘어난다.
@@ -132,17 +132,13 @@
 
 ### 출시 준비
 
-#### 19. targetSdk가 34다
-- Google Play는 2025-08-31부터 새 앱과 업데이트에 API 35 이상을 요구한다(검토 보고서 기준). 그 뒤 더 올랐는지는 확인하지 않았다.
-- 위치: `app/build.gradle:30`, `:35`
-
 #### 20. `lintDebug`가 실패해 `./gradlew build`도 실패한다
-오류 6개, 경고 305개다.
+오류 5개, 경고 377개다. 경고 가운데 71개(UseKtx 57, DefaultLocale 11, ImplicitSamInstance 3)는 AGP 8.1.4의 lint에서는 나오지
+않던 종류다.
 
 | 종류 | 위치 |
 |---|---|
 | MissingPermission | `utils/SnoringDetector.kt:372` |
-| MissingSuperCall | `ui/activities/AlarmFullScreenActivity.kt:311` (뒤로 가기를 일부러 막은 곳) |
 | SuspiciousIndentation | `ui/fragments/TimerCategoryFragment.kt:113` |
 | UseAppTint 3개 | `app/src/main/res/layout/fragment_daily_report.xml:32`, `:52`, `item_recent_alarm.xml:80` |
 
@@ -191,14 +187,14 @@
 | # | 문제 | 위치 |
 |---|---|---|
 | 22 | 타이머 표시가 1초 앞서고, 마지막 1초는 멈춘 것처럼 전체 시간이 보인다. 그 1초에 일시정지하면 남은 시간이 0으로 저장돼 처음부터 다시 돈다 | `services/TimerForegroundService.kt:765`, `:817`, `ui/adapters/TimerTemplateAdapter.kt:47-63`, `ui/adapters/MixedTimerAdapter.kt:100-114` |
-| 23 | 카테고리 저장은 DB 결과를 기다리지 않고 "저장되었습니다"를 띄우고 닫는다. 실패해도 알 수 없다 | `ui/activities/AddEditCategoryActivity.kt:82-95` |
+| 23 | 카테고리 저장은 DB 결과를 기다리지 않고 "저장되었습니다"를 띄우고 닫는다. 실패해도 알 수 없다 | `ui/activities/AddEditCategoryActivity.kt:87-100` |
 | 24 | 수면 로그가 세션마다 30초 주기 작업을 새로 걸고 취소하지 않아, 프로세스가 사는 동안 쌓인다 | `utils/SleepEventLogger.kt:72-74` |
 | 25 | 일반 리포트의 날짜 하한이 오늘이 아니라 고른 날짜에서 31일 전이라, 고를 때마다 뒤로 밀린다 | `ui/fragments/DailyReportFragment.kt:101-122` |
 | 26 | 쓰지 않는 권한을 선언한다: `RECORD_AUDIO`, 저장소 읽기·쓰기, `READ_MEDIA_AUDIO`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `app/src/main/AndroidManifest.xml:21-29` |
 | 27 | 앱 정보 글이 실제와 다르다: 버전이 "ver.0.90"으로 적혀 있고(빌드는 "beta 1.0"), 없는 기능(수면 주간·야간 선택, 주간 리포트 평균)을 적는다 | `ui/fragments/SettingsFragment.kt:71`, `:141-181` |
 | 28 | 수면 시작 때 배터리 최적화를 "설정에서 변경할 수 있습니다"라고 안내하지만 앱 설정 화면에 그 항목이 없다 | `ui/viewmodels/SleepViewModel.kt:246` |
 | 29 | 백업 규칙이 비어 있는데 `allowBackup`이 켜져 있다 | `app/src/main/AndroidManifest.xml:33-35`, `app/src/main/res/xml/` |
-| 30 | 쓰지 않는 의존성(navigation, WorkManager)과 `dataBinding` 설정이 남아 있다 | `app/build.gradle` |
+| 30 | 쓰지 않는 의존성(navigation, WorkManager)이 남아 있다 | `app/build.gradle` |
 | 31 | 도달할 수 없는 코드가 남아 있다: 인터벌 타이머, 시간 추가, `TimerCategoryFragment`, `TimerRoundAdapter`, `CategoryListAdapter`, 코골이 녹음 화면 | 각 파일 |
 | 33 | 알람 id가 아주 크면 번호가 겹친다. 스누즈 requestCode(id+60000)는 id가 60001 이상인 알람의 예약과, 알람 알림 id(10000+id)는 id가 30001 이상이면 타이머 알림 id(40000+id)와 겹칠 수 있다. 겹치면 서로의 예약이나 알림을 덮어쓴다 | `utils/NotificationAlarmManager.kt:195`, `:418-419`, `services/AlarmRingService.kt:90-91`, `:119-122` |
 | 34 | 알람이 울리는 순간이나 직후에 그 알람을 고쳐 저장하면 새 설정과 엇갈린다. 이미 발송된 알람은 그 순간 저장된 새 설정으로 한 번 울릴 수 있다. "한 번만" 알람이면 그 울림을 해제할 때, 또는 저장 직후 앞선 울림의 해제가 처리될 때 알람이 꺼져 새 시각에는 울리지 않는다. 해제는 DB의 지금 값만 보므로 울리던 것과 새로 저장한 것을 가리지 못한다. 오래된 발송을 걸러 낼 수도 있지만, 잘못 가리면 울려야 할 알람을 놓치므로 그대로 둔 선택이다 | `services/AlarmRingService.kt:331-359`, `:371-383`, `:411-441`, `ui/viewmodels/AlarmViewModel.kt:74-84` |
@@ -269,6 +265,11 @@
   - 반복 알람이 울린 뒤 더 뒤의 예약을 다시 걸 때도 같다. 그 시각이 막 지났으면 5초쯤 늦게 울릴 수 있다.
     (`utils/NotificationAlarmManager.kt:132-149`)
   - 시계를 앞으로 돌려 알람 시각을 10분 넘게 지나치면, 시스템의 발송이 먼저면 울리고 재예약이 먼저면 다음 시각으로 넘어간다.
+- **Android 15 이상에서는 상태 바와 내비게이션 바 자리를 맞닿은 화면 색으로 칠한다**: targetSdk 35부터 화면이 시스템 바
+  뒤까지 그려지고 테마의 상태 바·내비게이션 바 색은 쓰이지 않는다. 그래서 Android 14 이하의 파란 상태 바(`#3B82F6`)와 검은
+  내비게이션 바가 15 이상에서는 툴바·하단 탭과 같은 색이 된다. 레이아웃은 그대로 두고 내용 틀에 시스템 바·카메라 구멍·키보드
+  만큼 여백을 준다. 새 화면을 만들면 `setContentView` 뒤에 `fitContentInsideSystemBars()`를 부른다. 색은 코드로 본 것이고
+  기기에서는 보지 않았다. (`ui/activities/SystemBarInsets.kt:26-49`)
 
 ### 코골이 감지를 다시 켤 때 함께 고칠 것
 
@@ -316,6 +317,22 @@
 - [ ] Android 14에서 울림·타이머·수면 포그라운드 서비스가 막히지 않고 시작되는지
 - [ ] 수면 알림의 "기상" 버튼으로 기록이 끝나고 화면에 반영되는지
 - [ ] DB 버전 12인 기존 설치 위에 업데이트해도 데이터가 남는지
+
+### targetSdk 36으로 올리며 바뀐 것
+
+Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스처 내비게이션 둘 다에서 본다.
+
+- [ ] 메인, 알람 편집, 카테고리 편집, 타이머 편집, 타이머 목록, 캐릭터 테스트 화면의 내용이 상태 바·내비게이션 바·카메라
+      구멍에 가리지 않는지
+- [ ] 같은 화면에서 상태 바와 내비게이션 바 자리의 색이 맞닿은 화면 색과 이어지고, 상태 바 아이콘이 보이는지
+- [ ] 알람·카테고리·타이머 편집 화면에 키보드가 떴을 때 입력 칸과 저장 버튼이 가리지 않는지
+- [ ] 울림 화면이 잠금 화면 위에 뜨고, 시각과 해제·스누즈 버튼이 카메라 구멍과 시스템 바에 가리지 않는지
+- [ ] Android 16에서 울리는 동안 뒤로 가기(제스처와 버튼)로 울림 화면이 닫히지 않는지
+- [ ] Android 16에서 다른 화면은 뒤로 가기로 닫히는지
+- [ ] Android 15·16에서 울림·타이머·수면 포그라운드 서비스가 막히지 않고 시작되고, 재부팅 뒤 돌던 타이머가 되살아나는지
+- [ ] Android 15·16에서 울리는 동안 알림을 누르면 해제 화면이 열리는지
+- [ ] Android 16의 태블릿·폴더블(너비 600dp 이상)에서 화면을 돌리거나 창 크기를 바꿔도 화면이 깨지지 않는지
+- [ ] Android 14 이하에서 화면이 전과 같은지. 카테고리 편집 화면만 키보드가 뜨면 내용이 줄어든다
 
 ### 아직 결함인지 모르는 것
 - [ ] 포그라운드 승격이 거부됐을 때 울림과 타이머가 이어지는지, 시스템이 앱을 중단시키지 않는지. 코드는 예외를 잡고 이어 간다
@@ -369,9 +386,9 @@
 | 요일을 무시하고, 한 번 울린 뒤 반복이 끊김 | 요일을 반영해 다음 시각을 구하고, 울린 직후 다음 반복을 예약한다 | `utils/NotificationAlarmManager.kt:42-68`, `:255-263`, `receivers/AlarmNotificationReceiver.kt:46-65` | `cdb3303` |
 | 재부팅 뒤 알람이 복원되지 않음 | 켜진 알람을 DB에서 읽어 다시 예약한다. 시간대·시각 변경, 앱 업데이트, 권한 허용, 앱을 열 때도 한다 | `receivers/BootReceiver.kt:43-68`, `ui/viewmodels/AlarmViewModel.kt:40-48` | `cdb3303`, `67cfe93` |
 | 두 알람이 함께 울리면 하나를 끌 수 없음 | 알림과 PendingIntent의 id가 항목마다 다르다 | `services/AlarmRingService.kt:119-122`, `:496-514` | `e8876ab` |
-| "정지" 버튼이 아무것도 끄지 않음 | 버튼을 없앴다. 해제와 스누즈만 남았다 | `ui/activities/AlarmFullScreenActivity.kt:220-228` | `e8876ab` |
+| "정지" 버튼이 아무것도 끄지 않음 | 버튼을 없앴다. 해제와 스누즈만 남았다 | `ui/activities/AlarmFullScreenActivity.kt:262-270` | `e8876ab` |
 | 기본음이 아닌 소리를 고르면 무음 | 재생에 실패하면 기본 알람음, 알림음, 벨소리, 진동 차례로 넘어간다 (고른 소리가 반영되지 않는 문제는 7번) | `services/AlarmRingService.kt:603-660` | `e8876ab` |
-| 울리는 동안 프로세스를 붙잡는 장치가 없고 알림에 해제 버튼이 없음 | 포그라운드 서비스가 울림을 맡고, 알림에 해제·스누즈 버튼이 있다. 울리는 중에 앱을 열면 해제 화면으로 간다 | `services/AlarmRingService.kt`, `ui/activities/MainActivity.kt:151-155` | `e8876ab` |
+| 울리는 동안 프로세스를 붙잡는 장치가 없고 알림에 해제 버튼이 없음 | 포그라운드 서비스가 울림을 맡고, 알림에 해제·스누즈 버튼이 있다. 울리는 중에 앱을 열면 해제 화면으로 간다 | `services/AlarmRingService.kt`, `ui/activities/MainActivity.kt:155-159` | `e8876ab` |
 | 스누즈한 "한 번만" 알람이 해제해도 안 꺼지고, 스누즈 예약이 취소되지 않음 | 스누즈도 원래 알람 id로 울리고, 알람을 취소할 때 스누즈 예약도 취소한다 | `utils/NotificationAlarmManager.kt:311-377` | `cdb3303` |
 | 알림 채널의 소리·진동이 앱 소리와 겹침 | 소리·진동이 없는 새 채널을 쓰고 옛 채널은 지운다 | `utils/NotificationAlarmManager.kt:428-449` | `e8876ab` |
 | 목록을 그릴 때마다 알람을 다시 켬 | 값을 넣는 동안 스위치 리스너를 뗀다 | `ui/adapters/AlarmAdapter.kt:53-61` | `cdb3303` |
@@ -413,6 +430,10 @@
 | 쓰이지 않는 Kotlin DSL 빌드 파일이 함께 있음 | 지우고 Groovy로 통일했다. MPAndroidChart와 JitPack을 Groovy 쪽에 넣었다 | `build.gradle`, `settings.gradle`, `app/build.gradle` | `6b07a39` |
 | release 빌드에 서명 설정이 없음 | `keystore.properties`가 있으면 서명한다 | `app/build.gradle:9-26`, `:45-64` | `6b07a39` |
 | `gradlew`에 실행 권한이 없음 | 실행 권한을 넣었다 | `gradlew` | `6b07a39` |
+| targetSdk가 34라 Google Play에 새 앱과 업데이트를 올릴 수 없음 (전 19번) | compileSdk와 targetSdk를 36으로 올렸다. Google Play는 2026-08-31부터 새 앱과 업데이트에 API 36 이상을 요구한다(2027-01-01에 공식 문서로 확인). AGP 8.9.3, Gradle 8.11.1, Hilt 2.51.1로 함께 올렸고 까닭은 [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md#버전을-올릴-때-묶여-있는-것)에 있다 | `app/build.gradle:30`, `:35`, `build.gradle:3-7`, `gradle/wrapper/gradle-wrapper.properties:4` | `2bb6688` |
+| targetSdk 35부터 화면이 시스템 바 뒤까지 그려져 내용이 상태 바·내비게이션 바에 가림 | 화면마다 내용 틀에 시스템 바·카메라 구멍·키보드만큼 여백을 주고, 바 자리에는 맞닿은 화면 색을 칠한다. 울림 화면은 전체 화면으로 두고 내용만 안쪽으로 들인다. 글자를 입력하는 세 화면은 키보드가 뜨면 내용이 줄어들게 했다 | `ui/activities/SystemBarInsets.kt`, `ui/activities/AlarmFullScreenActivity.kt:138-157`, `character/CharacterTestActivity.kt:35`, `app/src/main/AndroidManifest.xml:58`, `:64`, `:75` | `2bb6688`, `d38c2d3` |
+| 울림 화면이 뒤로 가기를 `onBackPressed()` 재정의로 막아, targetSdk 36의 Android 16에서는 불리지 않음. lint의 MissingSuperCall 오류이기도 했음 (전 20번의 한 줄) | `OnBackPressedCallback`으로 막는다. 코골이 녹음 목록의 위쪽 화살표도 `onBackPressedDispatcher`를 거친다 | `ui/activities/AlarmFullScreenActivity.kt:163-169`, `ui/activities/AllSnoringRecordingsActivity.kt:57` | `2bb6688` |
+| 쓰지 않는 `dataBinding` 설정이 켜져 있음 (전 30번의 일부) | 껐다. AGP 8.9.3의 데이터 바인딩 라이브러리는 Kotlin 2.1로 만들어져, 켜 두면 Kotlin 1.9.10으로 빌드되지 않는다 | `app/build.gradle` | `2bb6688` |
 
 ### 2025년에 고친 것
 
@@ -431,17 +452,17 @@
 
 #### ✅ 타이머 볼륨바 색상 표시 오류 (코드 수정됨, 기기 확인 필요)
 **해결일**: 2025-09-29
-**위치**: `ui/activities/AddEditTimerActivity.kt:328-341`
+**위치**: `ui/activities/AddEditTimerActivity.kt:332-345`
 **문제**: 볼륨 0일 때 네온블루색으로 표시되던 문제
 **해결방법**: `updateSeekBarColors()`에서 0이면 회색 drawable을 넣는다. 레이아웃의 틴트가 덮을 수 있어 기기에서 봐야 한다.
 
 #### ✅ 타이머 편집 버그 (해결됨)
 **해결일**: 2025-09-10
-**위치**: `ui/activities/AddEditTimerActivity.kt:529-551`
+**위치**: `ui/activities/AddEditTimerActivity.kt:533-555`
 **문제**: 편집 시 새 타이머 생성되던 문제
 **해결방법**: 같은 ID로 덮어쓴다. 이 방식의 부작용은 12번에 있다.
 
 #### ✅ 타이머 기본값 문제 (해결됨)
 **해결일**: 2025-09-10
-**위치**: `ui/activities/AddEditTimerActivity.kt:100-129`
+**위치**: `ui/activities/AddEditTimerActivity.kt:104-133`
 **문제**: 기본값을 5분에서 0초로 변경. 0초로는 저장되지 않는다

@@ -4,21 +4,38 @@
 
 | 항목 | 값 | 적힌 곳 |
 |---|---|---|
-| Gradle | 8.6 (래퍼가 내려받음) | `gradle/wrapper/gradle-wrapper.properties` |
-| Android Gradle Plugin | 8.1.4 | `build.gradle` |
+| Gradle | 8.11.1 (래퍼가 내려받음) | `gradle/wrapper/gradle-wrapper.properties` |
+| Android Gradle Plugin | 8.9.3 | `build.gradle` |
 | Kotlin / KSP | 1.9.10 / 1.9.10-1.0.13 | `build.gradle` |
-| JDK (Gradle 실행) | 17 이상 21 이하 | 아래 설명 |
-| compileSdk / targetSdk / minSdk | 34 / 34 / 24 | `app/build.gradle` |
+| Hilt | 2.51.1 | `build.gradle`, `app/build.gradle` |
+| JDK (Gradle 실행) | 17 이상 (21로 확인) | 아래 설명 |
+| compileSdk / targetSdk / minSdk | 36 / 36 / 24 | `app/build.gradle` |
 | Java·Kotlin 바이트코드 | 1.8 | `app/build.gradle` |
 
-- **JDK**: AGP 8.1은 JDK 17 이상이 필요하고, Gradle 8.6은 JDK 21까지 지원한다. Java 22 이상은 지원하지 않는다.
-  이 저장소는 JDK 21(Temurin 21.0.12)로 빌드를 확인했다. JDK 17로는 돌려 보지 않았다.
+- **JDK**: AGP 8.9는 JDK 17 이상이 필요하다. Gradle 8.11.1은 JDK 23까지 실행을 지원하고 24 이상은 지원하지 않는다(Gradle
+  호환표 기준). 이 저장소는 JDK 21(Temurin 21.0.12)로 빌드를 확인했다. JDK 17, 22, 23으로는 돌려 보지 않았다.
 - **빌드 파일**: Groovy(`build.gradle`, `settings.gradle`, `app/build.gradle`)만 쓴다. Kotlin DSL 파일과 버전 카탈로그는 없다.
+
+## 버전을 올릴 때 묶여 있는 것
+
+2027-01-01에 targetSdk를 36으로 올리면서 확인한 것이다. 필요한 만큼만 올렸다.
+
+| 올린 것 | 까닭 |
+|---|---|
+| compileSdk·targetSdk 34 → 36 | Google Play가 2026-08-31부터 새 앱과 업데이트에 API 36 이상을 요구한다 ([대상 API 수준 요구사항](https://developer.android.com/google/play/requirements/target-sdk)) |
+| AGP 8.1.4 → 8.9.3 | API 36으로 컴파일하려면 AGP 8.9.1 이상이어야 한다 ([AGP 호환표](https://developer.android.com/build/releases/about-agp)). 8.9의 마지막 패치를 골랐다 |
+| Gradle 8.6 → 8.11.1 | AGP 8.9가 요구하는 가장 낮은 버전이다 |
+| Hilt 2.48 → 2.51.1 | Hilt 2.48의 Gradle 플러그인으로는 AGP 8.9.3의 `assembleRelease`가 `transformReleaseClassesWithAsm`의 `FileNotFoundException`으로 실패했다. AGP 8.3부터 나는 문제로 2.49에서 고쳐졌다(Dagger 릴리스 노트). 2.52부터는 KSP 1.9.24-1.0.20 이상이 필요해 그 앞의 마지막 버전을 골랐다 |
+| `dataBinding` 끔 | AGP 8.9.3의 데이터 바인딩 라이브러리가 Kotlin 2.1로 만들어져 Kotlin 1.9.10으로는 읽지 못한다. 쓰는 레이아웃이 없어 껐다 |
+
+- Kotlin과 KSP는 올리지 않았다. 다시 `dataBinding`을 켜거나 Hilt를 2.52 이상으로 올리려면 Kotlin과 KSP를 먼저 올린다.
+- `gradle/wrapper/gradle-wrapper.jar`는 다시 만들지 않았다. `gradle-wrapper.properties`의 배포판 주소만 바꿨다.
+- 옛 AGP로 만든 `app/build`가 남아 있으면 실패가 가려질 수 있다. 버전을 바꾼 뒤에는 `./gradlew clean`부터 한다.
 
 ## 준비
 
 1. JDK 17 또는 21을 설치하고 `JAVA_HOME`이 그 JDK를 가리키게 한다.
-2. Android SDK를 설치하고 플랫폼 34(`platforms;android-34`)를 받는다.
+2. Android SDK를 설치하고 플랫폼 36(`platforms;android-36`)을 받는다.
    SDK 라이선스에 동의돼 있으면 빠진 플랫폼과 build-tools는 Gradle이 받는다.
 3. SDK 위치를 알려 준다. 둘 중 하나면 된다.
    - 환경변수 `ANDROID_HOME`
@@ -94,7 +111,7 @@ DB 버전을 올리면 빌드가 `app/schemas/com.semo.alarm.data.database.Alarm
 
 ## lint
 
-`./gradlew lintDebug`는 지금 실패한다(오류 6, 경고 305). 그래서 lint를 포함하는 `./gradlew build`와 `./gradlew check`도 실패한다.
+`./gradlew lintDebug`는 지금 실패한다(오류 5, 경고 377). 그래서 lint를 포함하는 `./gradlew build`와 `./gradlew check`도 실패한다.
 APK가 필요하면 `assembleDebug`나 `assembleRelease`를 쓴다. 오류 목록은 [bug-reports.md](./bug-reports.md)에 있다.
 
 ## 설치한 뒤 필요한 권한

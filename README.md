@@ -45,10 +45,10 @@
 - **Language**: Kotlin 1.9.10
 - **Architecture**: MVVM + Repository Pattern
 - **Database**: Room 2.6.1 (SQLite)
-- **DI**: Hilt 2.48
+- **DI**: Hilt 2.51.1
 - **UI**: Material 3, ViewBinding
 - **Background**: AlarmManager(정확한 알람) + BroadcastReceiver + Foreground Service
-- **지원 버전**: Android 7.0(API 24) 이상, targetSdk 34
+- **지원 버전**: Android 7.0(API 24) 이상, targetSdk 36
 
 ## 📁 프로젝트 구조
 
@@ -76,7 +76,7 @@ app/schemas/               # Room 스키마
 
 ## 🚀 빌드 방법
 
-JDK 17 또는 21과 Android SDK 34가 필요합니다.
+JDK 17 또는 21과 Android SDK 36이 필요합니다.
 
 ```bash
 export ANDROID_HOME="$HOME/Android/Sdk"
@@ -113,4 +113,5 @@ Android Studio에서는 저장소 폴더를 열고 Gradle 동기화 뒤 실행�
 - 시스템이 울림 시작을 막으면 "울리지 못했습니다" 알림만 남고, 이 알림에는 알람 이름이 없습니다.
 - 알람 id가 수만 번대로 커지면 스누즈 예약이나 알림이 다른 알람·타이머의 것과 겹칠 수 있습니다.
 - 시스템이 포그라운드 서비스 전환을 거부했을 때의 동작은 기기에서 확인하지 않았습니다.
+- Android 15 이상에서 화면이 시스템 바 뒤까지 그려질 때의 모습과 Android 16의 뒤로 가기 동작은 기기에서 확인하지 않았습니다.
 - 제조사 절전 기능이 강한 기기에서는 알람이나 타이머가 막힐 수 있습니다. 배터리 최적화에서 세모알을 빼야 합니다.
