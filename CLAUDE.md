@@ -84,11 +84,11 @@ app/src/main/java/com/semo/alarm/
 
 ### 알람이 울리는 길
 1. `NotificationAlarmManager`가 `setExactAndAllowWhileIdle`로 다음 시각을 예약하고, 그 시각을 SharedPreferences(`alarm_triggers`)에
-   적는다. 스누즈는 적지 않는다
+   적는다. 걸지 못하면 기록을 시도 전 값으로 되돌린다(`armWithRecord`). 스누즈는 적지 않는다
 2. `AlarmNotificationReceiver`가 `AlarmRingService`를 먼저 시작한다. 이어서 DB를 읽기 전에 울린 예약의 기록을 지우고
-   (`consumeFiredTrigger`), 요일 반복의 다음 시각을 예약한다. 기준은 예약에 실린 울릴 시각과 지금 가운데 늦은 쪽이고, 울린
-   시각보다 뒤인 예약이 이미 기록에 있으면 덮지 않는다. 서비스가 제 WakeLock을 잡을 때까지는 시작하는 쪽이 잡은
-   10초짜리 WakeLock이 CPU를 붙잡는다
+   (`consumeFiredTrigger`), 요일 반복의 다음 시각을 예약한다. 기준은 예약에 실린 울릴 시각과 지금 가운데 늦은 쪽이다. 울린
+   시각보다 뒤인 예약이 이미 기록에 있으면 새로 구하지 않고 그 시각을 다시 건다(`nextRepeatTriggerMillis`). 서비스가 제
+   WakeLock을 잡을 때까지는 시작하는 쪽이 잡은 10초짜리 WakeLock이 CPU를 붙잡는다
 3. `AlarmRingService`(포그라운드 서비스)가 DB에서 켜진 알람인지 보고 소리·진동·알림·해제·스누즈를 맡는다.
    DB를 읽지 못하면 놓치지 않도록 기본값으로 울리고, 서비스 시작이 거부되면 "울리지 못했습니다" 알림을 남긴다
 4. 타이머 종료도 `TimerAlarmReceiver`나 `TimerForegroundService`를 거쳐 같은 서비스로 울린다
@@ -135,7 +135,8 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복을 걸지와 그 기준 시각, 예약 되살리기, 타이머 종료·복구(시계 변경,
-  재부팅, DB와 기록이 다른 경우 포함), 타이머 시작 요청, 리포트 계산을 다룬다. 화면과 서비스 테스트는 없다
+- 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복으로 걸 시각, 예약 걸기가 실패했을 때 남는 기록, 예약 되살리기,
+  타이머 종료·복구(시계 변경, 재부팅, DB와 기록이 다른 경우 포함), 타이머 시작 요청, 리포트 계산을 다룬다.
+  화면과 서비스 테스트는 없다
 - `./gradlew build`는 lint 오류로 실패한다
 - 결함을 고치거나 찾으면 `bug-reports.md`를 함께 고친다
