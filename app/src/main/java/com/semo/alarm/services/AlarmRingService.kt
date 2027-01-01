@@ -28,6 +28,7 @@ import com.semo.alarm.R
 import com.semo.alarm.data.repositories.AlarmRepository
 import com.semo.alarm.data.repositories.TimerRepository
 import com.semo.alarm.ui.activities.AlarmFullScreenActivity
+import com.semo.alarm.ui.activities.MainActivity
 import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -36,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
@@ -91,11 +93,21 @@ class AlarmRingService : Service() {
         // 울릴 내용을 DB에서 읽기 전에 잠깐 쓰는 포그라운드 알림
         private const val STARTING_NOTIFICATION_ID = 9000
 
+        // 울리지 못한 알람·타이머를 알리는 알림. 울리는 알림과 id가 겹치지 않게 태그로 나눈다.
+        private const val MISSED_NOTIFICATION_TAG = "missed"
+
+        // 서비스가 제 WakeLock을 잡을 때까지 CPU가 다시 잠들지 않게 잠깐 잡아 둔다. 시간이 지나면 스스로 풀린다.
+        private const val HANDOFF_WAKE_MILLIS = 10_000L
+
         private const val SCREEN_WAKE_MILLIS = 10_000L
         private const val DEFAULT_TIMER_VOLUME = 0.7f
         private val VIBRATION_PATTERN = longArrayOf(0, 1000, 500)
 
         private val ringingState = MutableLiveData<List<RingingItem>>(emptyList())
+
+        // 울릴 내용을 DB에서 읽고 있는 요청(값은 요청 번호). 읽는 사이에 해제·정지·끄기가 오면 지워서
+        // 뒤늦게 울리지 않게 한다. stopAlarm이 서비스 밖에서, 다른 스레드에서도 지울 수 있어 여기에 둔다.
+        private val loadingRequests = ConcurrentHashMap<RingKey, Int>()
 
         /**
          * 지금 울리는 것들. 마지막 것이 소리를 내고 있는 항목이다.
@@ -129,8 +141,18 @@ class AlarmRingService : Service() {
 
         /**
          * 울리는 중에 알람을 끄거나 고치거나 지웠을 때 그 울림만 멈춘다. 알람의 켜짐 상태는 건드리지 않는다.
+         *
+         * 서비스가 울릴 내용을 DB에서 읽는 중이면 그 요청을 여기서 바로 무효로 만든다. 서비스는 읽기가 끝난 뒤
+         * 울리지 않고 스스로 정리한다. STOP 명령으로 보내면 이미 줄 서 있는 읽기 결과보다 늦게 닿아 잠깐 울릴 수 있다.
+         * 울리는 것도 읽는 것도 없으면 아무것도 하지 않으므로 이 때문에 서비스가 새로 뜨지는 않는다.
          */
         fun stopAlarm(context: Context, alarmId: Int) {
+            val key = RingKey(Kind.ALARM, alarmId)
+            if (loadingRequests.remove(key) != null) {
+                Log.d(TAG, "Alarm $alarmId turned off while loading - it will not ring")
+            }
+
+            // 읽기를 마친 서비스는 울림 목록에 올린 뒤에 읽는 중 표시를 지우므로, 위에서 놓쳤다면 여기서 보인다
             val isRingingNow = ringingState.value.orEmpty().any { it.kind == Kind.ALARM && it.id == alarmId }
             if (isRingingNow) {
                 sendCommand(context, commandIntent(context, ACTION_STOP, Kind.ALARM, alarmId))
@@ -145,21 +167,85 @@ class AlarmRingService : Service() {
             }
         }
 
+        /**
+         * 울림 서비스를 시작한다. 서비스가 제 WakeLock을 잡을 때까지 CPU를 잠깐 붙잡아 넘겨준다.
+         * 포그라운드 시작도 보통 시작도 거부되면 울리지 못한 것이 보이도록 알림을 남긴다.
+         */
         private fun startRing(context: Context, intent: Intent) {
+            holdCpuForHandoff(context)
+
             try {
                 ContextCompat.startForegroundService(context, intent)
+                return
             } catch (e: Exception) {
                 // 시스템이 백그라운드에서의 포그라운드 서비스 시작을 막은 경우. 보통 서비스로라도 울려 본다.
                 Log.e(TAG, "Foreground start refused, trying a plain start", e)
-                sendCommand(context, intent)
+            }
+
+            if (!sendCommand(context, intent)) {
+                showMissedNotification(context, intent)
             }
         }
 
-        private fun sendCommand(context: Context, intent: Intent) {
-            try {
+        private fun sendCommand(context: Context, intent: Intent): Boolean {
+            return try {
                 context.startService(intent)
+                true
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to deliver ${intent.action}", e)
+                false
+            }
+        }
+
+        private fun holdCpuForHandoff(context: Context) {
+            try {
+                val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SemoAlarm:RingHandoff")
+                    .acquire(HANDOFF_WAKE_MILLIS)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to hold the CPU for the ring handoff", e)
+            }
+        }
+
+        /**
+         * 서비스를 시작하지 못해 울리지 못한 알람·타이머를 울림 채널의 보통 알림으로 남긴다.
+         */
+        private fun showMissedNotification(context: Context, ringIntent: Intent) {
+            try {
+                val kind = Kind.values().firstOrNull { it.name == ringIntent.getStringExtra(EXTRA_KIND) } ?: Kind.ALARM
+                val id = ringIntent.getIntExtra(EXTRA_ID, -1)
+                val notificationId = notificationIdFor(kind, id)
+                val isTimer = kind == Kind.TIMER
+
+                // 만들면서 울림용 알림 채널도 준비된다
+                NotificationAlarmManager(context)
+
+                val openAppIntent = PendingIntent.getActivity(
+                    context,
+                    notificationId,
+                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+                )
+                val notification = NotificationCompat.Builder(context, NotificationAlarmManager.RING_CHANNEL_ID)
+                    .setSmallIcon(if (isTimer) R.drawable.ic_timer else R.drawable.ic_alarm)
+                    .setContentTitle(ringIntent.getStringExtra(EXTRA_TITLE) ?: if (isTimer) "타이머" else "알람")
+                    .setContentText(
+                        if (isTimer) "타이머가 끝났지만 울리지 못했습니다" else "알람 시각이 됐지만 울리지 못했습니다"
+                    )
+                    .setColor(0xFF00D4FF.toInt())
+                    .setPriority(NotificationCompat.PRIORITY_MAX)
+                    .setCategory(NotificationCompat.CATEGORY_ALARM)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setAutoCancel(true)
+                    .setContentIntent(openAppIntent)
+                    .build()
+
+                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                notificationManager.notify(MISSED_NOTIFICATION_TAG, notificationId, notification)
+                Log.e(TAG, "Could not ring $kind $id - posted a missed notification")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to post the missed notification", e)
             }
         }
     }
@@ -176,8 +262,6 @@ class AlarmRingService : Service() {
     // 전체 화면 인텐트를 이미 보낸 항목. 알림을 다시 띄울 때 화면이 또 뜨지 않게 한다.
     private val announced = mutableSetOf<RingKey>()
 
-    // 울릴 내용을 DB에서 읽고 있는 요청. 읽는 사이에 해제·정지가 오면 지워서 뒤늦게 울리지 않게 한다.
-    private val loadingRequests = HashMap<RingKey, Int>()
     private var nextRequestNumber = 0
 
     private lateinit var notificationManager: NotificationManager
@@ -218,6 +302,8 @@ class AlarmRingService : Service() {
         Log.d(TAG, "onStartCommand: action=$action, kind=$kind, id=$id")
 
         if (action == ACTION_RING) {
+            // 부른 쪽이 잠깐 잡아 준 CPU를 이어받는다. DB를 읽는 동안 기기가 다시 잠들면 울림이 늦어진다.
+            acquireWakeLock()
             // startForegroundService로 시작됐으므로 DB를 읽기 전에 곧바로 포그라운드가 돼야 한다
             enterForegroundWhileLoading(kind ?: Kind.ALARM)
         }
@@ -253,15 +339,21 @@ class AlarmRingService : Service() {
                 Kind.TIMER -> loadTimerItem(id, titleFromCaller)
             }
             if (loadingRequests[key] != requestNumber) {
-                Log.d(TAG, "Not ringing $kind $id - dismissed or requested again while loading")
+                Log.d(TAG, "Not ringing $kind $id - dismissed, turned off or requested again while loading")
                 return@launchWork
             }
-            loadingRequests.remove(key)
-
             if (item == null) {
+                loadingRequests.remove(key, requestNumber)
                 Log.w(TAG, "Not ringing $kind $id - deleted or turned off")
-            } else {
-                startRinging(item)
+                return@launchWork
+            }
+
+            // 울림 목록에 먼저 올리고 읽는 중 표시를 지운다. 그래야 그사이 다른 스레드에서 부른 stopAlarm이
+            // 둘 중 하나는 반드시 본다. 표시가 이미 지워져 있었다면 그사이 꺼진 것이므로 바로 멈춘다.
+            startRinging(item)
+            if (!loadingRequests.remove(key, requestNumber)) {
+                Log.d(TAG, "Stopping $kind $id - turned off just as it started ringing")
+                stopRinging(key)
             }
         }
     }
@@ -374,7 +466,12 @@ class AlarmRingService : Service() {
 
         acquireWakeLock()
         wakeScreen()
-        showFrontNotification()
+        try {
+            showFrontNotification()
+        } catch (e: Exception) {
+            // 알림을 띄우지 못해도 소리는 내고, 앱을 열면 해제 화면으로 이어진다
+            Log.e(TAG, "Failed to show the ring notification", e)
+        }
         applyOutput()
         openRingScreen(item)
 
@@ -395,7 +492,6 @@ class AlarmRingService : Service() {
             applyOutput()
             if (ringing.isEmpty()) {
                 leaveForeground()
-                releaseWakeLock()
             } else if (foregroundNotificationId == notificationId) {
                 showFrontNotification()
             }
@@ -411,6 +507,7 @@ class AlarmRingService : Service() {
 
     /**
      * DB 작업이 끝날 때까지 서비스가 끝나지 않게 붙잡는다.
+     * 끝나면 성공·취소·예외 어느 쪽이든 stopIfIdle을 거쳐, 울리는 것이 없으면 WakeLock을 놓고 서비스를 끝낸다.
      */
     private fun launchWork(block: suspend () -> Unit) {
         pendingWork++
@@ -428,9 +525,14 @@ class AlarmRingService : Service() {
         }
     }
 
+    /**
+     * 울리는 것도 진행 중인 DB 작업도 없으면 WakeLock을 놓고 서비스를 끝낸다.
+     * WakeLock을 놓는 곳은 여기와 onDestroy뿐이다. 울림을 멈추는 길은 모두 여기를 지난다.
+     */
     private fun stopIfIdle() {
         if (destroyed || ringing.isNotEmpty() || pendingWork > 0) return
 
+        releaseWakeLock()
         leaveForeground()
         // 그사이 새 명령이 왔으면 시스템이 멈추지 않고 그 명령을 넘겨 준다
         val stopping = stopSelfResult(lastStartId)
@@ -586,8 +688,10 @@ class AlarmRingService : Service() {
     }
 
     /**
-     * 화면이 꺼진 채로도 소리가 이어지도록 울리는 동안 CPU를 깨워 둔다.
-     * 울림에는 시간 제한이 없으므로 제한 없이 잡고, 울리는 것이 없어지거나 서비스가 끝날 때 놓는다.
+     * 화면이 꺼진 채로도 울릴 내용을 읽고 소리를 이어 가도록 CPU를 깨워 둔다.
+     * 울림 요청을 받자마자 잡고, 울림에는 시간 제한이 없으므로 제한 없이 잡는다.
+     * 울리는 것과 진행 중인 DB 작업이 모두 없어지거나(stopIfIdle) 서비스가 끝날 때(onDestroy) 놓는다.
+     * 여러 번 불러도 하나만 잡는다.
      */
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
