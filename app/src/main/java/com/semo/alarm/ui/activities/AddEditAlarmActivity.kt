@@ -53,6 +53,7 @@ class AddEditAlarmActivity : AppCompatActivity() {
         
         binding = ActivityAddEditAlarmBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars(topBarColor = R.color.md_theme_surfaceContainerLow)
         
         setupToolbar()
         setupViews()

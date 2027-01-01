@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.semo.alarm.R
 import com.semo.alarm.databinding.ActivityTimerListBinding
 import com.semo.alarm.data.entities.TimerCategory
 import com.semo.alarm.data.entities.TimerTemplate
@@ -60,6 +61,7 @@ class TimerListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityTimerListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars(topBarColor = R.color.md_theme_surface)
         
         // 카테고리 정보 받기
         category = intent.getParcelableExtra("category")

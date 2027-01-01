@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
+import com.semo.alarm.R
 import com.semo.alarm.databinding.ActivityAddEditCategoryBinding
 import com.semo.alarm.data.entities.TimerCategory
 import com.semo.alarm.ui.adapters.IconSelectionAdapter
@@ -24,6 +25,10 @@ class AddEditCategoryActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAddEditCategoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars(
+            topBarColor = R.color.md_theme_surface,
+            bottomBarColor = R.color.md_theme_surface
+        )
         
         // 편집 모드 확인
         editingCategory = intent.getParcelableExtra("category")

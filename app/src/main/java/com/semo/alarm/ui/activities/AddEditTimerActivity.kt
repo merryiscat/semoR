@@ -53,6 +53,10 @@ class AddEditTimerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAddEditTimerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars(
+            topBarColor = R.color.md_theme_surface,
+            bottomBarColor = R.color.md_theme_surface
+        )
         
         // Intent에서 데이터 받기
         category = intent.getParcelableExtra("category")

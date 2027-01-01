@@ -39,6 +39,10 @@ class MainActivity : AppCompatActivity() {
         
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars(
+            topBarColor = R.color.md_theme_surfaceContainerLow,
+            bottomBarColor = R.color.md_theme_surfaceContainerLow
+        )
         
         // 권한 매니저 초기화
         initializePermissionManager()
