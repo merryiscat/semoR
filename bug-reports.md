@@ -268,8 +268,9 @@
 - **Android 15 이상에서는 상태 바와 내비게이션 바 자리를 맞닿은 화면 색으로 칠한다**: targetSdk 35부터 화면이 시스템 바
   뒤까지 그려지고 테마의 상태 바·내비게이션 바 색은 쓰이지 않는다. 그래서 Android 14 이하의 파란 상태 바(`#3B82F6`)와 검은
   내비게이션 바가 15 이상에서는 툴바·하단 탭과 같은 색이 된다. 레이아웃은 그대로 두고 내용 틀에 시스템 바·카메라 구멍·키보드
-  만큼 여백을 준다. 새 화면을 만들면 `setContentView` 뒤에 `fitContentInsideSystemBars()`를 부른다. 색은 코드로 본 것이고
-  기기에서는 보지 않았다. (`ui/activities/SystemBarInsets.kt:26-49`)
+  만큼 여백을 준다. 새 화면을 만들면 `setContentView` 뒤에 `fitContentInsideSystemBars()`를 부른다. Android 14 이하에서는
+  이 함수와 울림 화면의 여백 처리가 버전을 보고 건너뛰므로 화면이 targetSdk를 올리기 전과 같다. 색은 코드로 본 것이고
+  기기에서는 보지 않았다. (`ui/activities/SystemBarInsets.kt:29-54`, `ui/activities/AlarmFullScreenActivity.kt:141-162`)
 
 ### 코골이 감지를 다시 켤 때 함께 고칠 것
 
@@ -333,6 +334,7 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 - [ ] Android 15·16에서 울리는 동안 알림을 누르면 해제 화면이 열리는지
 - [ ] Android 16의 태블릿·폴더블(너비 600dp 이상)에서 화면을 돌리거나 창 크기를 바꿔도 화면이 깨지지 않는지
 - [ ] Android 14 이하에서 화면이 전과 같은지. 카테고리 편집 화면만 키보드가 뜨면 내용이 줄어든다
+- [ ] Android 10 이하에서 편집 화면에 키보드가 떴을 때 내용과 키보드 사이가 비지 않고, 울림 화면 아래가 비지 않는지
 
 ### 아직 결함인지 모르는 것
 - [ ] 포그라운드 승격이 거부됐을 때 울림과 타이머가 이어지는지, 시스템이 앱을 중단시키지 않는지. 코드는 예외를 잡고 이어 간다
@@ -386,7 +388,7 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 | 요일을 무시하고, 한 번 울린 뒤 반복이 끊김 | 요일을 반영해 다음 시각을 구하고, 울린 직후 다음 반복을 예약한다 | `utils/NotificationAlarmManager.kt:42-68`, `:255-263`, `receivers/AlarmNotificationReceiver.kt:46-65` | `cdb3303` |
 | 재부팅 뒤 알람이 복원되지 않음 | 켜진 알람을 DB에서 읽어 다시 예약한다. 시간대·시각 변경, 앱 업데이트, 권한 허용, 앱을 열 때도 한다 | `receivers/BootReceiver.kt:43-68`, `ui/viewmodels/AlarmViewModel.kt:40-48` | `cdb3303`, `67cfe93` |
 | 두 알람이 함께 울리면 하나를 끌 수 없음 | 알림과 PendingIntent의 id가 항목마다 다르다 | `services/AlarmRingService.kt:119-122`, `:496-514` | `e8876ab` |
-| "정지" 버튼이 아무것도 끄지 않음 | 버튼을 없앴다. 해제와 스누즈만 남았다 | `ui/activities/AlarmFullScreenActivity.kt:262-270` | `e8876ab` |
+| "정지" 버튼이 아무것도 끄지 않음 | 버튼을 없앴다. 해제와 스누즈만 남았다 | `ui/activities/AlarmFullScreenActivity.kt:267-275` | `e8876ab` |
 | 기본음이 아닌 소리를 고르면 무음 | 재생에 실패하면 기본 알람음, 알림음, 벨소리, 진동 차례로 넘어간다 (고른 소리가 반영되지 않는 문제는 7번) | `services/AlarmRingService.kt:603-660` | `e8876ab` |
 | 울리는 동안 프로세스를 붙잡는 장치가 없고 알림에 해제 버튼이 없음 | 포그라운드 서비스가 울림을 맡고, 알림에 해제·스누즈 버튼이 있다. 울리는 중에 앱을 열면 해제 화면으로 간다 | `services/AlarmRingService.kt`, `ui/activities/MainActivity.kt:155-159` | `e8876ab` |
 | 스누즈한 "한 번만" 알람이 해제해도 안 꺼지고, 스누즈 예약이 취소되지 않음 | 스누즈도 원래 알람 id로 울리고, 알람을 취소할 때 스누즈 예약도 취소한다 | `utils/NotificationAlarmManager.kt:311-377` | `cdb3303` |
@@ -431,8 +433,8 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 | release 빌드에 서명 설정이 없음 | `keystore.properties`가 있으면 서명한다 | `app/build.gradle:9-26`, `:45-64` | `6b07a39` |
 | `gradlew`에 실행 권한이 없음 | 실행 권한을 넣었다 | `gradlew` | `6b07a39` |
 | targetSdk가 34라 Google Play에 새 앱과 업데이트를 올릴 수 없음 (전 19번) | compileSdk와 targetSdk를 36으로 올렸다. Google Play는 2026-08-31부터 새 앱과 업데이트에 API 36 이상을 요구한다(2027-01-01에 공식 문서로 확인). AGP 8.9.3, Gradle 8.11.1, Hilt 2.51.1로 함께 올렸고 까닭은 [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md#버전을-올릴-때-묶여-있는-것)에 있다 | `app/build.gradle:30`, `:35`, `build.gradle:3-7`, `gradle/wrapper/gradle-wrapper.properties:4` | `2bb6688` |
-| targetSdk 35부터 화면이 시스템 바 뒤까지 그려져 내용이 상태 바·내비게이션 바에 가림 | 화면마다 내용 틀에 시스템 바·카메라 구멍·키보드만큼 여백을 주고, 바 자리에는 맞닿은 화면 색을 칠한다. 울림 화면은 전체 화면으로 두고 내용만 안쪽으로 들인다. 글자를 입력하는 세 화면은 키보드가 뜨면 내용이 줄어들게 했다 | `ui/activities/SystemBarInsets.kt`, `ui/activities/AlarmFullScreenActivity.kt:138-157`, `character/CharacterTestActivity.kt:35`, `app/src/main/AndroidManifest.xml:58`, `:64`, `:75` | `2bb6688`, `d38c2d3` |
-| 울림 화면이 뒤로 가기를 `onBackPressed()` 재정의로 막아, targetSdk 36의 Android 16에서는 불리지 않음. lint의 MissingSuperCall 오류이기도 했음 (전 20번의 한 줄) | `OnBackPressedCallback`으로 막는다. 코골이 녹음 목록의 위쪽 화살표도 `onBackPressedDispatcher`를 거친다 | `ui/activities/AlarmFullScreenActivity.kt:163-169`, `ui/activities/AllSnoringRecordingsActivity.kt:57` | `2bb6688` |
+| targetSdk 35부터 화면이 시스템 바 뒤까지 그려져 내용이 상태 바·내비게이션 바에 가림 | 화면마다 내용 틀에 시스템 바·카메라 구멍·키보드만큼 여백을 주고, 바 자리에는 맞닿은 화면 색을 칠한다. 울림 화면은 전체 화면으로 두고 내용만 안쪽으로 들인다. 글자를 입력하는 세 화면은 키보드가 뜨면 내용이 줄어들게 했다. 여백 처리는 Android 15 이상에서만 하고 14 이하에서는 건너뛴다. 14 이하에서도 하면 Android 10 이하에서 키보드·카메라 구멍·숨긴 내비게이션 바의 여백이 한 번 더 들어간다 | `ui/activities/SystemBarInsets.kt`, `ui/activities/AlarmFullScreenActivity.kt:141-162`, `character/CharacterTestActivity.kt:35`, `app/src/main/AndroidManifest.xml:58`, `:64`, `:75` | `2bb6688`, `d38c2d3`, `83e5ddd` |
+| 울림 화면이 뒤로 가기를 `onBackPressed()` 재정의로 막아, targetSdk 36의 Android 16에서는 불리지 않음. lint의 MissingSuperCall 오류이기도 했음 (전 20번의 한 줄) | `OnBackPressedCallback`으로 막는다. 코골이 녹음 목록의 위쪽 화살표도 `onBackPressedDispatcher`를 거친다 | `ui/activities/AlarmFullScreenActivity.kt:168-174`, `ui/activities/AllSnoringRecordingsActivity.kt:57` | `2bb6688` |
 | 쓰지 않는 `dataBinding` 설정이 켜져 있음 (전 30번의 일부) | 껐다. AGP 8.9.3의 데이터 바인딩 라이브러리는 Kotlin 2.1로 만들어져, 켜 두면 Kotlin 1.9.10으로 빌드되지 않는다 | `app/build.gradle` | `2bb6688` |
 
 ### 2025년에 고친 것

@@ -63,8 +63,8 @@
 - **Background**: AlarmManager + Foreground Service
 - **빌드**: Gradle 8.11.1, AGP 8.9.3, compileSdk·targetSdk 36, Groovy 빌드 파일 — [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md)
 - **화면 가장자리**: Android 15 이상에서는 화면이 시스템 바 뒤까지 그려진다. 새 Activity는 `setContentView` 뒤에
-  `fitContentInsideSystemBars()`(`ui/activities/SystemBarInsets.kt`)를 부른다. 뒤로 가기는 `onBackPressed()`를 재정의하지 않고
-  `OnBackPressedCallback`으로 다룬다
+  `fitContentInsideSystemBars()`(`ui/activities/SystemBarInsets.kt`)를 부른다. Android 14 이하에서는 이 함수가 아무것도 하지
+  않는다. 뒤로 가기는 `onBackPressed()`를 재정의하지 않고 `OnBackPressedCallback`으로 다룬다
 
 ### 핵심 컴포넌트
 ```
