@@ -48,9 +48,13 @@ class AlarmNotificationReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Main).launch {
             try {
                 NotificationAlarmManager.withScheduleLock {
+                    val alarmManager = NotificationAlarmManager(context)
+                    // DB를 읽지 못해도 울린 것은 울린 것이므로 먼저 한다
+                    alarmManager.consumeFiredTrigger(alarmId, firedAtMillis)
+                    
                     val alarm = alarmRepository.getAlarmById(alarmId)
                     if (alarm != null && alarm.isActive) {
-                        NotificationAlarmManager(context).scheduleNextRepeat(alarm, firedAtMillis)
+                        alarmManager.scheduleNextRepeat(alarm, firedAtMillis)
                     }
                 }
             } catch (e: Exception) {

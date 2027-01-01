@@ -1,6 +1,8 @@
 package com.semo.alarm.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -73,6 +75,41 @@ class NextRepeatAfterRingTest {
     @Test
     fun snoozeRang_editedToNextMinute_keepsTodaysNewTime() =
         assertNextRepeat("2025-09-12 07:06", "2025-09-12 07:05:12.345", "2025-09-12 07:05:12.400", "07:06", "fri")
+
+    // --- 다음 반복을 걸지 말지 (recorded는 기록에 남은, 걸어 두고 아직 받지 않은 본 예약의 시각) ---
+
+    private fun shouldSchedule(recorded: String?, firedAt: String?): Boolean =
+        shouldScheduleNextRepeat(recorded?.let { millis(it) }, firedAt?.let { millis(it) })
+
+    @Test
+    fun snoozeFiredThenEditedToNextMinute_handledAfterThatMinute_leavesTodaysReservation() {
+        // 07:05:59.900에 스누즈 발송, 07:05:59.960에 07:06으로 저장, 07:06:00.010에 수신 처리
+        val firedAt = "2025-09-12 07:05:59.900"
+        // 다시 걸면 아직 발송되지 않은 오늘 07:06이 다음 주로 바뀐다
+        assertNextRepeat("2025-09-19 07:06", firedAt, "2025-09-12 07:06:00.010", "07:06", "fri")
+        assertFalse(shouldSchedule(recorded = "2025-09-12 07:06:00.000", firedAt = firedAt))
+    }
+
+    @Test
+    fun mainReservationRang_schedulesNextRepeat() {
+        assertTrue(shouldSchedule(recorded = "2025-09-12 07:00:00.000", firedAt = "2025-09-12 07:00:00.000"))
+        // 리시버는 울린 기록을 먼저 지운다
+        assertTrue(shouldSchedule(recorded = null, firedAt = "2025-09-12 07:00:00.000"))
+    }
+
+    @Test
+    fun snoozeRang_leavesNextRepeatAlreadyReserved() =
+        assertFalse(shouldSchedule(recorded = "2025-09-19 07:00:00.000", firedAt = "2025-09-12 07:05:12.345"))
+
+    @Test
+    fun snoozeRangWithoutRecord_schedulesNextRepeat() =
+        assertTrue(shouldSchedule(recorded = null, firedAt = "2025-09-12 07:05:12.345"))
+
+    @Test
+    fun withoutFiredAt_schedulesNextRepeat() {
+        assertTrue(shouldSchedule(recorded = null, firedAt = null))
+        assertTrue(shouldSchedule(recorded = "2025-09-19 07:00:00.000", firedAt = null))
+    }
 
     // --- 울린 시각을 모르거나 믿을 수 없는 경우 ---
 

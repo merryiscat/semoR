@@ -122,6 +122,16 @@ internal fun isRecordedTriggerFired(recordedTriggerMillis: Long, firedAtMillis: 
     firedAtMillis != null && recordedTriggerMillis <= firedAtMillis
 
 /**
+ * [firedAtMillis]에 울린 반복 알람의 다음 반복을 지금 걸어야 하는지.
+ *
+ * 울린 시각보다 뒤인 예약이 기록에 있으면 걸지 않는다. 스누즈가 울려 본 예약이 이미 다음 반복에 걸려 있거나,
+ * 발송된 사이에 사용자가 고쳐 저장한 것이다. 그 예약이 막 울릴 참이면 지금을 기준으로 다시 구한 시각이
+ * 다음 주가 되어 오늘 것을 잃는다.
+ */
+internal fun shouldScheduleNextRepeat(recordedTriggerMillis: Long?, firedAtMillis: Long?): Boolean =
+    recordedTriggerMillis == null || firedAtMillis == null || recordedTriggerMillis <= firedAtMillis
+
+/**
  * 알람 예약·취소와 울림용 알림 채널을 맡는다.
  * 예약한 시각이 되면 AlarmManager가 AlarmNotificationReceiver로 브로드캐스트를 보내고,
  * 울림 자체는 AlarmRingService가 한다.
@@ -186,25 +196,30 @@ class NotificationAlarmManager(private val context: Context) {
     }
     
     /**
-     * 알람이 울린 직후 그 예약을 마무리하고, 요일 반복이면 다음 반복을 예약한다.
+     * 울린 예약의 기록을 지운다. 알람을 DB에서 읽지 못하거나 알람이 꺼졌거나 지워졌어도 해야 한다.
+     * 기록이 남으면 되살리기가 아직 받지 않은 예약으로 보고 한 번 더 울린다.
      * [firedAtMillis]는 울린 예약에 실려 온 EXTRA_TRIGGER_AT 값이고, 없으면 null이다.
      */
-    fun scheduleNextRepeat(alarm: Alarm, firedAtMillis: Long?) {
-        val isRepeating = repeatDaysOfWeek(alarm.days).isNotEmpty()
-        
-        val recorded = recordedTrigger(alarm.id)
-        if (recorded != null && isRecordedTriggerFired(recorded, firedAtMillis)) {
-            forgetTrigger(alarm.id)
-            // 발송된 것을 리시버가 처리하기 전에 되살리기가 같은 시각을 다시 걸었을 수 있다.
-            // 반복 알람은 아래에서 다음 반복이 그 예약을 덮는다.
-            if (!isRepeating) cancelReservation(alarm.id, isSnooze = false)
+    fun consumeFiredTrigger(alarmId: Int, firedAtMillis: Long?) {
+        val recorded = recordedTrigger(alarmId) ?: return
+        if (isRecordedTriggerFired(recorded, firedAtMillis)) {
+            forgetTrigger(alarmId)
+            // 발송된 것을 리시버가 처리하기 전에 되살리기가 같은 시각을 다시 걸었을 수 있다
+            cancelReservation(alarmId, isSnooze = false)
         }
+    }
+    
+    /**
+     * 요일 반복 알람이 울린 직후 다음 반복을 예약한다. 반복이 아니거나 더 뒤의 예약이 이미 있으면 아무것도 하지 않는다.
+     * [consumeFiredTrigger]를 먼저 부른다.
+     */
+    fun scheduleNextRepeat(alarm: Alarm, firedAtMillis: Long?) {
+        if (repeatDaysOfWeek(alarm.days).isEmpty()) return
+        if (!shouldScheduleNextRepeat(recordedTrigger(alarm.id), firedAtMillis)) return
         
-        if (isRepeating) {
-            armAlarm(alarm) { hour, minute ->
-                val baseMillis = nextRepeatBaseMillis(System.currentTimeMillis(), firedAtMillis)
-                nextAlarmTimeMillis(baseMillis, hour, minute, alarm.days)
-            }
+        armAlarm(alarm) { hour, minute ->
+            val baseMillis = nextRepeatBaseMillis(System.currentTimeMillis(), firedAtMillis)
+            nextAlarmTimeMillis(baseMillis, hour, minute, alarm.days)
         }
     }
     
@@ -255,6 +270,8 @@ class NotificationAlarmManager(private val context: Context) {
             Log.d(TAG, "Notification alarm scheduled successfully for ${alarm.time}")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to schedule notification alarm", e)
+            // 걸리지 않은 예약이 기록에 남으면 다음 반복을 걸지 않게 된다
+            forgetTrigger(alarm.id)
         }
     }
     
