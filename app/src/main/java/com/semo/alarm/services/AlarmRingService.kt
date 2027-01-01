@@ -358,6 +358,10 @@ class AlarmRingService : Service() {
         }
     }
 
+    /**
+     * 소리·진동·알림은 곧바로 끄고, DB와 예약을 건드리는 뒷일은 예약 잠금을 얻은 뒤에 한다.
+     * 잠금을 기다리는 것은 코루틴 안이라 울림을 끄는 일이 그 때문에 늦어지지 않는다.
+     */
     private fun handleDismiss(kind: Kind, id: Int) {
         Log.d(TAG, "Dismissing $kind $id")
         stopRinging(RingKey(kind, id))
@@ -365,12 +369,16 @@ class AlarmRingService : Service() {
         if (kind == Kind.ALARM) {
             // "한 번만" 알람은 해제하면 꺼진다 (스누즈를 거쳤어도 id는 원래 알람 것)
             launchWork {
-                val alarm = alarmRepository.getAlarmById(id)
-                if (alarm != null && alarm.days == "once") {
-                    alarmRepository.updateAlarmStatus(id, false)
-                    // 울린 뒤 재부팅·시각 변경으로 다음 날 예약이 다시 잡혔을 수 있다
-                    alarmScheduler.cancelAlarm(id)
-                    Log.d(TAG, "Disabled 'once only' alarm $id")
+                // 읽기부터 취소까지를 화면의 저장·끄기와 겹치지 않게 한 번에 한다.
+                // 잠금은 다시 들어갈 수 없다. 안에서 부르는 cancelAlarm은 잠금을 잡지 않는다.
+                NotificationAlarmManager.withScheduleLock {
+                    val alarm = alarmRepository.getAlarmById(id)
+                    if (alarm != null && alarm.days == "once") {
+                        alarmRepository.updateAlarmStatus(id, false)
+                        // 울린 뒤 재부팅·시각 변경으로 다음 날 예약이 다시 잡혔을 수 있다
+                        alarmScheduler.cancelAlarm(id)
+                        Log.d(TAG, "Disabled 'once only' alarm $id")
+                    }
                 }
             }
         } else {
@@ -383,11 +391,15 @@ class AlarmRingService : Service() {
         stopRinging(RingKey(Kind.ALARM, alarmId))
 
         launchWork {
-            val alarm = alarmRepository.getAlarmById(alarmId)
-            if (alarm != null && alarm.isActive && alarm.snoozeEnabled) {
-                alarmScheduler.scheduleSnoozeAlarm(alarm)
-            } else {
-                Log.w(TAG, "Not snoozing alarm $alarmId - deleted, turned off or snooze disabled")
+            // 읽은 뒤에 알람이 꺼지거나 지워져 스누즈 예약만 남는 일이 없도록 읽기와 예약을 한 번에 한다.
+            // 안에서 부르는 scheduleSnoozeAlarm은 잠금을 잡지 않는다.
+            NotificationAlarmManager.withScheduleLock {
+                val alarm = alarmRepository.getAlarmById(alarmId)
+                if (alarm != null && alarm.isActive && alarm.snoozeEnabled) {
+                    alarmScheduler.scheduleSnoozeAlarm(alarm)
+                } else {
+                    Log.w(TAG, "Not snoozing alarm $alarmId - deleted, turned off or snooze disabled")
+                }
             }
         }
     }
