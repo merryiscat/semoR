@@ -217,25 +217,33 @@
         <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button.Destructive</item>
     </style>
 
-    <!-- MaterialAlertDialogBuilder를 거치지 않은 창도 같은 면과 모서리로 그린다 -->
-    <style name="ThemeOverlay.SemoR.Dialog.Plain" parent="ThemeOverlay.Material3.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/bg_dialog</item>
-        <item name="android:fontFamily">@font/pretendard</item>
-        <item name="fontFamily">@font/pretendard</item>
+    <!-- 날짜를 고르는 창(MaterialDatePicker)이 테마에서 스스로 읽는다. 글꼴은 테마의 글자 단계에서 온다 -->
+    <style name="ThemeOverlay.SemoR.DatePicker" parent="ThemeOverlay.Material3.MaterialCalendar">
+        <item name="materialCalendarStyle">@style/Widget.SemoR.DatePicker</item>
+        <item name="materialCalendarHeaderSelection">@style/Widget.SemoR.DatePicker.Selection</item>
+        <item name="materialCalendarHeaderToggleButton">@style/Widget.SemoR.DatePicker.Toggle</item>
+        <item name="materialCalendarDayOfWeekLabel">@style/Widget.SemoR.DatePicker.DayOfWeek</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
-        <item name="buttonBarNeutralButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
     </style>
 
-    <!-- 날짜를 고르는 창(DatePickerDialog). 시스템이 그리는 창이라 android: 이름으로 준다 -->
-    <style name="ThemeOverlay.SemoR.Dialog.Date" parent="ThemeOverlay.SemoR.Dialog.Plain">
-        <item name="android:datePickerStyle">@style/Widget.SemoR.DatePicker</item>
-        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button</item>
-        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+    <style name="Widget.SemoR.DatePicker" parent="Widget.Material3.MaterialCalendar">
+        <item name="backgroundTint">@color/md_theme_surfaceContainerHigh</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Dialog</item>
     </style>
 
-    <style name="Widget.SemoR.DatePicker" parent="android:Widget.Material.DatePicker">
-        <item name="android:headerBackground">@android:color/transparent</item>
+    <style name="Widget.SemoR.DatePicker.Selection" parent="Widget.Material3.MaterialCalendar.HeaderSelection">
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- 날짜를 글자로 적는 칸으로 바꾸는 연필 단추. 달력에서 고르기만 한다 -->
+    <style name="Widget.SemoR.DatePicker.Toggle" parent="Widget.Material3.MaterialCalendar.HeaderToggleButton">
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <style name="Widget.SemoR.DatePicker.DayOfWeek" parent="Widget.Material3.MaterialCalendar.DayOfWeekLabel">
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Secondary</item>
+        <item name="android:textColor">@color/text_secondary</item>
     </style>
 
     <style name="Widget.SemoR.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">

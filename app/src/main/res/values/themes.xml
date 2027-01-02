@@ -83,9 +83,7 @@
         <item name="tabStyle">@style/Widget.SemoR.TabLayout</item>
         <item name="materialDividerStyle">@style/Widget.SemoR.Divider</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.SemoR.Dialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.SemoR.Dialog.Plain</item>
-        <item name="android:alertDialogTheme">@style/ThemeOverlay.SemoR.Dialog.Plain</item>
-        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.SemoR.Dialog.Date</item>
+        <item name="materialCalendarTheme">@style/ThemeOverlay.SemoR.DatePicker</item>
     </style>
 
     <!-- 울림 화면 -->
