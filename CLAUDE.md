@@ -13,6 +13,67 @@
 ### 디자인 철학
 **"Simple yet Futuristic"** - 단순하면서도 미래지향적인 디자인
 
+장식 그림이나 이모지를 더하지 않고 글자 크기, 정렬, 여백, 면의 밝기로 완성도를 낸다. 값은 모두 `app/src/main/res/values`의
+`colors.xml`·`type.xml`·`dimens.xml`·`styles.xml`·`themes.xml`에 있다. 레이아웃에는 이름을 쓰고 sp·dp·색 값을 바로 적지 않는다.
+
+**입힌 화면**: 메인(머리말·아래 탭·권한 배너), 알람 탭, 알람 추가·편집, 권한 창. **남은 화면**: 타이머, 수면, 리포트, 설정,
+울림 화면. 남은 화면은 테마의 기본값(글꼴, 색, 카드, 버튼)만 받았고 레이아웃에는 예전 값이 그대로 있다.
+
+### 글꼴
+- **Pretendard 1.3.9** (SIL OFL 1.1). `res/font/pretendard_{regular,medium,semibold,bold}.otf`. 이름이 예약돼 있어 글자를 덜어
+  내거나 고친 파일은 이 이름으로 쓸 수 없다. 받은 파일을 그대로 둔다. 라이선스 원문은 `licenses/`에 있고 앱에도 함께 들어간다
+- **`TextAppearance.Material3.*`를 레이아웃에 쓰지 않는다.** 글꼴이 `sans-serif`로, 자간이 넓게 적혀 있다. 남은 화면의
+  `style="@style/TextAppearance.Material3.*"`가 지금 Pretendard로 보이는 것은 `TextView` 기본 스타일의 글꼴이 겹친 결과라 기대지
+  말고 아래 단계로 바꾼다
+- **테마에 `fontFamily`를 적지 않는다.** 글자 단계의 굵기를 덮어 제목까지 보통 굵기가 된다
+
+| `android:textAppearance` | 크기·굵기 | 쓰는 곳 |
+|---|---|---|
+| `TextAppearance.SemoR.Time` | 40sp 세미볼드, 숫자 폭 고정 | 알람 시각, 타이머 남은 시간 |
+| `TextAppearance.SemoR.Value` | 16sp 세미볼드, 숫자 폭 고정 | 줄 안의 숫자 값 (볼륨 70%) |
+| `TextAppearance.SemoR.Title` | 26sp 볼드 | 탭 화면의 제목 |
+| `TextAppearance.SemoR.Heading` | 18sp 세미볼드 | 카드·툴바·대화상자 제목 |
+| `TextAppearance.SemoR.Body` | 16sp | 본문, 줄 이름 |
+| `TextAppearance.SemoR.Secondary` | 14sp 회색 | 보조 글, 지금 상태. 아무것도 적지 않은 `TextView`의 기본값 |
+| `TextAppearance.SemoR.Caption` | 12sp 미디엄 회색 | 아래 탭, 입력 칸 이름표 |
+| `TextAppearance.SemoR.Label` | 15sp 세미볼드 | 버튼, 칩 |
+
+### 색의 역할
+어두운 화면 하나만 있다(`Theme.Material3.Dark`). 기기의 밝은 모드에서도 같은 모습이다.
+
+| 역할 | 색 |
+|---|---|
+| 켜짐, 고름, 화면의 주요 버튼 | `neon_blue`, 그 위의 글자는 `on_neon_blue`(검정) |
+| 꺼짐 | 글자·아이콘 `deep_gray`, 바탕 `deep_gray_container` |
+| 화면 바탕 / 카드 / 대화상자 | `md_theme_background` / `md_theme_surface` / `md_theme_surfaceContainerHigh` (위에 놓일수록 밝다) |
+| 글자 / 보조 글자 | `text_primary` / `text_secondary` |
+| 지우기 확인, 오류 / 할 일이 남음 / 허용됨 | `md_theme_error` / `orange` / `green` |
+
+### 간격과 모서리
+- 간격 `space_xs·s·m·l·xl` = 4·8·12·16·24dp. 화면 양옆 `screen_margin`, 카드 안쪽 `card_padding`은 16dp
+- 모서리 `corner_control` 12dp(버튼·칩), `corner_card` 16dp(카드·입력 칸·추가 버튼), `corner_dialog` 24dp
+
+### 위젯 스타일
+"기본"은 테마에 걸려 있어 `style`을 적지 않아도 된다.
+
+| 스타일 | 쓰는 곳 |
+|---|---|
+| `Widget.SemoR.Card` (기본) | 묶음 하나. 테두리와 그림자가 없다 |
+| `Widget.SemoR.Button` (기본) / `.Secondary` | 화면의 주요 버튼 하나(저장) / 그 옆의 다른 버튼(취소) |
+| `Widget.SemoR.Button.Small` / `.Small.Secondary` | 줄 안의 작은 버튼. 주요(허용) / 보조(미리 듣기) |
+| `Widget.SemoR.Button.Text` / `.Icon` | 카드 제목 옆의 글자 버튼 / 목록 줄의 편집·삭제 아이콘 |
+| `Widget.SemoR.Switch` (기본) | `MaterialSwitch`. `SwitchMaterial`은 쓰지 않는다 |
+| `Widget.SemoR.Slider` (기본) | 볼륨. `SeekBar`는 쓰지 않는다. 좌우 여백에 `slider_edge`를 주면 막대 끝이 카드 안쪽 선에 맞는다 |
+| `Widget.SemoR.Chip.Choice` | 여럿 가운데 고르는 칩(요일). 한 줄은 `layout_weight`로 똑같이 나눈다 |
+| `Widget.SemoR.TextInput` | 화면 바탕 위의 입력 칸. 카드 안에서는 면의 색이 같아 보이지 않는다 |
+| `Widget.SemoR.Toolbar`·`FloatingActionButton`·`BottomNavigation`·`Divider` (기본) | 화면 틀 |
+| `ThemeOverlay.SemoR.TimeWheel` | `NumberPicker`를 담은 뷰의 `android:theme`. 뒤에 `bg_wheel_selection`을 깔아 고른 줄을 보인다 |
+
+- 대화상자는 `MaterialAlertDialogBuilder`로 만든다. 되돌릴 수 없는 일을 묻는 창은 두 번째 인자로
+  `R.style.ThemeOverlay_SemoR_Dialog_Destructive`를 준다(버튼이 빨강)
+- `SemoRSwitchStyle`, `Material3NumberPickerTheme`, `colors.xml`의 "아직 새 스타일을 입히지 않은 화면이 쓰는 이름"은 남은 화면을
+  입히면 지운다
+
 ## 🔍 수면 이벤트 로그 시스템
 
 ### 📂 로그 파일 위치
@@ -43,7 +104,7 @@
 | ⏱️ 커스텀 타이머 | 동작 구현됨 | 카테고리 삭제, 편집 중 실행 상태 |
 | 🌙 수면 체크 | 취침·기상 기록, 오늘 수면, 평균 | 차트, 지난 기록 목록, 수면 품질 점수, 7일 평균 |
 | 📊 리포트 | 오늘의 수면 시간과 제안만 실제 기록으로 표시 | 알람 기록 저장, 타이머 사용 기록, 주간·4주간·종합 탭 |
-| ⚙️ 설정 | 알림 권한 바로가기, 정보 창 | 저장되는 설정 값이 없음 |
+| ⚙️ 설정 | 권한 창 바로가기, 정보 창 | 저장되는 설정 값이 없음 |
 | 🏗️ 데이터·빌드 | Room 버전 12, Groovy 빌드, release 서명 설정, targetSdk 36 | 첫 마이그레이션, lint 오류 5개 |
 
 ### 🎯 남은 개발 과제
@@ -129,7 +190,7 @@ app/src/main/java/com/semo/alarm/
 - 차트와 7일/30일 통계는 없다
 
 ### 4. 설정 & 리포트
-- 설정: 알림 권한 바로가기, 앱 정보·개발자·라이선스 창
+- 설정: 권한 창 바로가기, 앱 정보·개발자·라이선스 창
 - 리포트: 오늘의 수면 시간과 제안. 기록이 없는 항목은 "기록 없음"으로 보인다
 
 ## ✅ 확인 방법

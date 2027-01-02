@@ -46,7 +46,7 @@
 - **Architecture**: MVVM + Repository Pattern
 - **Database**: Room 2.6.1 (SQLite)
 - **DI**: Hilt 2.51.1
-- **UI**: Material 3, ViewBinding
+- **UI**: Material 3, ViewBinding, 글꼴 [Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL 1.1, [원문](./licenses/Pretendard-OFL.txt))
 - **Background**: AlarmManager(정확한 알람) + BroadcastReceiver + Foreground Service
 - **지원 버전**: Android 7.0(API 24) 이상, targetSdk 36
 
@@ -72,6 +72,7 @@ app/src/main/java/com/semo/alarm/
 
 app/src/test/              # 단위 테스트 (다음 알람 시각과 반복, 예약 되살리기, 타이머 시작·종료·복구, 리포트 계산)
 app/schemas/               # Room 스키마
+licenses/                  # 앱에 함께 넣는 라이선스 원문
 ```
 
 ## 🚀 빌드 방법

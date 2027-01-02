@@ -1,6 +1,8 @@
 package com.semo.alarm.screenshots
 
+import android.app.Activity
 import android.app.KeyguardManager
+import android.view.View
 import androidx.lifecycle.MutableLiveData
 import com.semo.alarm.R
 import com.semo.alarm.data.entities.Alarm
@@ -21,12 +23,24 @@ class AlarmScreenshots : ScreenshotTest() {
     @Test
     fun alarmTabEmpty() {
         openTab(R.id.nav_alarm)
-        waitForText("활성 알람 0개")
+        waitForText("설정된 알람이 없습니다")
         capture()
     }
 
     @Test
     fun alarmTab() {
+        openThreeAlarms()
+        capture()
+    }
+
+    @Test
+    fun alarmDelete() {
+        openThreeAlarms().findViewById<View>(R.id.btnDelete).performClick()
+        waitForText("삭제하시겠습니까")
+        capture()
+    }
+
+    private fun openThreeAlarms(): Activity {
         runBlocking {
             with(database.alarmDao()) {
                 insertAlarm(wakeUpAlarm)
@@ -34,9 +48,7 @@ class AlarmScreenshots : ScreenshotTest() {
                 insertAlarm(Alarm(time = "22:30", label = "잠잘 준비", days = "once"))
             }
         }
-        openTab(R.id.nav_alarm)
-        waitForText("잠잘 준비")
-        capture()
+        return openTab(R.id.nav_alarm).also { waitForText("잠잘 준비") }
     }
 
     @Test
@@ -55,17 +67,22 @@ class AlarmScreenshots : ScreenshotTest() {
     @Test
     fun alarmEditSound() {
         openWakeUpAlarm()
-        scrollTo(R.id.seekBarVolume)
+        scrollTo(R.id.sliderVolume)
         capture()
     }
 
-    private fun openWakeUpAlarm() {
+    @Test
+    fun alarmSoundChoice() {
+        openWakeUpAlarm().findViewById<View>(R.id.buttonSelectSound).performClick()
+        waitForText("알람음 선택")
+        capture()
+    }
+
+    private fun openWakeUpAlarm(): Activity =
         open<AddEditAlarmActivity> {
             putExtra("alarm_id", wakeUpAlarm.id)
             putExtra("alarm", wakeUpAlarm)
-        }
-        waitForText(wakeUpAlarm.label)
-    }
+        }.also { waitForText(wakeUpAlarm.label) }
 
     /** 위쪽 시각은 견본이 아니라 그릴 때의 시각이다. */
     @Test

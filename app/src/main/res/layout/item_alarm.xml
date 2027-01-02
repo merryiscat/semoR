@@ -4,103 +4,84 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginBottom="4dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="2dp"
-    app:cardBackgroundColor="@color/alarm_card_bg"
-    app:strokeWidth="1dp"
-    app:strokeColor="@color/md_theme_outlineVariant"
+    android:layout_marginBottom="@dimen/space_m"
     android:clickable="true"
-    android:focusable="true"
-    android:foreground="?android:attr/selectableItemBackground">
+    android:focusable="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="20dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="@dimen/card_padding"
+        android:paddingTop="@dimen/space_s"
+        android:paddingBottom="@dimen/space_s">
 
-        <!-- Blue Accent Bar -->
-        <View
-            android:id="@+id/accentBar"
-            android:layout_width="4dp"
-            android:layout_height="0dp"
-            android:background="@color/md_theme_primary"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
-
-        <!-- Time Display -->
         <TextView
             android:id="@+id/textViewTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_onSurface"
+            android:textAppearance="@style/TextAppearance.SemoR.Time"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/accentBar"
             tools:text="07:30" />
 
-        <!-- Alarm Label -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchAlarm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/card_padding"
+            app:layout_constraintBottom_toBottomOf="@+id/textViewTime"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/textViewTime" />
+
         <TextView
             android:id="@+id/textViewLabel"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="8dp"
-            android:textSize="14sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:maxLines="1"
+            android:layout_marginEnd="@dimen/space_s"
             android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.SemoR.Body"
+            app:layout_constraintBottom_toTopOf="@+id/textViewDays"
+            app:layout_constraintEnd_toStartOf="@+id/btnEdit"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textViewTime"
-            app:layout_constraintStart_toStartOf="@+id/textViewTime"
-            app:layout_constraintEnd_toStartOf="@+id/switchAlarm"
+            app:layout_constraintVertical_chainStyle="packed"
             tools:text="아침 기상 알람" />
 
-        <!-- Days Display -->
         <TextView
             android:id="@+id/textViewDays"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="@dimen/space_xs"
+            android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="@+id/textViewLabel"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textViewLabel"
-            app:layout_constraintStart_toStartOf="@+id/textViewTime"
-            app:layout_constraintEnd_toStartOf="@+id/switchAlarm"
             tools:text="월, 화, 수, 목, 금" />
 
-        <!-- Delete Button (스위치 왼쪽) -->
-        <ImageButton
-            android:id="@+id/btnDelete"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_close_white"
-            android:background="@drawable/delete_button_small"
-            android:contentDescription="알람 삭제"
-            android:scaleType="center"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/switchAlarm"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-        <!-- Switch -->
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchAlarm"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEdit"
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/alarm_edit_title"
+            app:icon="@drawable/ic_edit"
             app:layout_constraintBottom_toBottomOf="parent"
-            style="@style/SemoRSwitchStyle" />
+            app:layout_constraintEnd_toStartOf="@+id/btnDelete"
+            app:layout_constraintTop_toBottomOf="@+id/textViewTime" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDelete"
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:contentDescription="@string/alarm_delete_title"
+            app:icon="@drawable/ic_delete"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/btnEdit" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

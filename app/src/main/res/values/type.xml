@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        글자 단계. 레이아웃은 android:textAppearance로 이 가운데 하나를 고르고 textSize·textStyle을 따로 적지 않는다.
+        굵기마다 글꼴 파일을 바로 가리킨다. 글꼴 묶음에서 굵기를 고르는 속성(textFontWeight)은 Android 9부터 있다.
+    -->
+    <style name="TextAppearance.SemoR" parent="TextAppearance.AppCompat">
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <!-- 알람 시각, 타이머 남은 시간. 숫자 폭이 같아 값이 바뀌어도 흔들리지 않는다 -->
+    <style name="TextAppearance.SemoR.Time">
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="fontFamily">@font/pretendard_semibold</item>
+        <item name="android:textSize">40sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 글 사이에 놓이는 숫자 값(70%, 12분 34초) -->
+    <style name="TextAppearance.SemoR.Value">
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="fontFamily">@font/pretendard_semibold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 화면 제목 -->
+    <style name="TextAppearance.SemoR.Title">
+        <item name="android:fontFamily">@font/pretendard_bold</item>
+        <item name="fontFamily">@font/pretendard_bold</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <!-- 카드 제목, 툴바 제목, 대화상자 제목 -->
+    <style name="TextAppearance.SemoR.Heading">
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="fontFamily">@font/pretendard_semibold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <!-- 본문, 줄 이름 -->
+    <style name="TextAppearance.SemoR.Body">
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineHeight" tools:targetApi="p">24sp</item>
+        <item name="lineHeight">24sp</item>
+    </style>
+
+    <!-- 보조 설명, 지금 상태 -->
+    <style name="TextAppearance.SemoR.Secondary">
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight" tools:targetApi="p">20sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <!-- 가장 작은 이름표(아래 탭, 입력 칸 이름) -->
+    <style name="TextAppearance.SemoR.Caption">
+        <item name="android:fontFamily">@font/pretendard_medium</item>
+        <item name="fontFamily">@font/pretendard_medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <!-- 고른 탭의 이름 -->
+    <style name="TextAppearance.SemoR.Caption.Selected">
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="fontFamily">@font/pretendard_semibold</item>
+    </style>
+
+    <!-- 버튼과 칩 -->
+    <style name="TextAppearance.SemoR.Label">
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="fontFamily">@font/pretendard_semibold</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

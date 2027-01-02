@@ -75,6 +75,11 @@ android {
     buildFeatures {
         viewBinding true
     }
+
+    // 글꼴 라이선스(OFL)는 글꼴과 함께 배포해야 한다. 원문을 APK의 assets에도 넣는다
+    sourceSets {
+        main.assets.srcDirs += rootProject.file('licenses')
+    }
     
     packaging {
         resources {
