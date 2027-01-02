@@ -24,8 +24,9 @@
             android:layout_marginBottom="16dp"
             style="@style/TextAppearance.Material3.HeadlineSmall" />
 
-        <!-- 알림 설정 카드 -->
+        <!-- 권한 카드 -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPermissions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
@@ -41,16 +42,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="알림 설정"
+                    android:text="권한"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/md_theme_onSurface"
                     android:layout_marginBottom="16dp"
                     style="@style/TextAppearance.Material3.TitleMedium" />
 
-                <!-- 알림 권한 상태 -->
+                <!-- 권한 창 바로가기와 지금 상태 -->
                 <LinearLayout
-                    android:id="@+id/layoutNotificationPermission"
+                    android:id="@+id/layoutPermissions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -63,17 +64,17 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="알림 권한"
+                        android:text="@string/permission_settings"
                         android:textSize="16sp"
                         style="@style/TextAppearance.Material3.BodyMedium" />
 
                     <TextView
-                        android:id="@+id/textNotificationStatus"
+                        android:id="@+id/textPermissionStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="허용됨"
                         android:textSize="14sp"
-                        android:textColor="#10B981"
+                        tools:text="@string/permission_granted"
+                        tools:textColor="@color/green"
                         android:layout_marginEnd="8dp"
                         style="@style/TextAppearance.Material3.BodySmall" />
 

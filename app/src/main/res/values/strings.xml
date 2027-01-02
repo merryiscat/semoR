@@ -35,10 +35,23 @@
     <string name="btn_add">추가</string>
     <string name="btn_delete">삭제</string>
     <string name="btn_edit">편집</string>
+    <string name="btn_close">닫기</string>
+    
+    <!-- Permissions -->
+    <string name="permission_settings">권한 설정</string>
+    <string name="permission_notification">알림</string>
+    <string name="permission_exact_alarm">정확한 알람</string>
+    <string name="permission_full_screen">전체 화면 알림</string>
+    <string name="permission_granted">허용됨</string>
+    <string name="permission_needed">필요함</string>
+    <string name="permission_allow">허용</string>
+    <string name="permission_allow_description">%1$s 허용</string>
+    <string name="permission_missing">권한 필요: %1$s</string>
     
     <!-- Messages -->
     <string name="msg_alarm_saved">알람이 저장되었습니다.</string>
     <string name="msg_alarm_deleted">알람이 삭제되었습니다.</string>
     <string name="msg_no_alarms">등록된 알람이 없습니다.</string>
+    <string name="msg_settings_unavailable">설정 화면을 열 수 없습니다</string>
     
 </resources>

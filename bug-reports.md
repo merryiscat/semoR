@@ -1,6 +1,6 @@
 # 🐛 세모알(semoR) 버그 리포트
 
-2027-01-01 코드 기준. 코드 읽기, 빌드, 단위 테스트로 확인했고 기기에서는 돌려 보지 않았다.
+2027-01-02 코드 기준. 코드 읽기, 빌드, 단위 테스트로 확인했고 기기에서는 돌려 보지 않았다.
 기기에서만 알 수 있는 것은 [기기에서 확인할 것](#-기기에서-확인할-것)에 따로 적었다.
 
 경로는 따로 적지 않으면 `app/src/main/java/com/semo/alarm/` 기준이다.
@@ -51,11 +51,6 @@
 - Android 12·12L에서 "알람 및 리마인더"를 끈 경우에 해당한다. Android 13 이상은 `USE_EXACT_ALARM`을 선언해 두어 해당하지
   않는 것으로 본다.
 - 위치: `utils/NotificationAlarmManager.kt:269-274` (알람), `:350-363` (스누즈), `receivers/TimerAlarmReceiver.kt:53-76` (타이머 종료)
-
-#### 9. 권한 요청 창에서 "취소"를 누르면 나머지 권한을 묻지 않는다
-- 알림 권한이나 정확한 알람 권한을 거부한 뒤 나오는 창에서 "취소"나 "설정으로 이동"(알림)을 누르면 다음 권한으로 넘어가지
-  않는다. 앱을 다시 실행하면 처음부터 다시 묻는다.
-- 위치: `utils/PermissionManager.kt:265-288`
 
 #### 10. 울림에 시간 제한이 없다
 - 해제하거나 스누즈할 때까지 소리·진동과 WakeLock이 계속된다. 사람이 곁에 없으면 배터리를 계속 쓴다.
@@ -127,8 +122,8 @@
 - 위치: `ui/fragments/ReportTodayFragment.kt:94-117`, `data/repositories/TimerRepository.kt:94`
 
 #### 18. 값을 저장하는 설정이 없다
-- 설정 화면에는 알림 권한 바로가기와 정보 창 세 개(앱 정보, 개발자, 라이선스)만 있다.
-- 위치: `ui/fragments/SettingsFragment.kt:76-96`
+- 설정 화면에는 권한 창 바로가기와 정보 창 세 개(앱 정보, 개발자, 라이선스)만 있다.
+- 위치: `ui/fragments/SettingsFragment.kt:72-92`
 
 ### 출시 준비
 
@@ -191,7 +186,7 @@
 | 24 | 수면 로그가 세션마다 30초 주기 작업을 새로 걸고 취소하지 않아, 프로세스가 사는 동안 쌓인다 | `utils/SleepEventLogger.kt:72-74` |
 | 25 | 일반 리포트의 날짜 하한이 오늘이 아니라 고른 날짜에서 31일 전이라, 고를 때마다 뒤로 밀린다 | `ui/fragments/DailyReportFragment.kt:101-122` |
 | 26 | 쓰지 않는 권한을 선언한다: `RECORD_AUDIO`, 저장소 읽기·쓰기, `READ_MEDIA_AUDIO`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `app/src/main/AndroidManifest.xml:21-29` |
-| 27 | 앱 정보 글이 실제와 다르다: 버전이 "ver.0.90"으로 적혀 있고(빌드는 "beta 1.0"), 없는 기능(수면 주간·야간 선택, 주간 리포트 평균)을 적는다 | `ui/fragments/SettingsFragment.kt:71`, `:141-181` |
+| 27 | 앱 정보 글이 실제와 다르다: 버전이 "ver.0.90"으로 적혀 있고(빌드는 "beta 1.0"), 없는 기능(수면 주간·야간 선택, 주간 리포트 평균)을 적는다 | `ui/fragments/SettingsFragment.kt:67`, `:115-155` |
 | 28 | 수면 시작 때 배터리 최적화를 "설정에서 변경할 수 있습니다"라고 안내하지만 앱 설정 화면에 그 항목이 없다 | `ui/viewmodels/SleepViewModel.kt:246` |
 | 29 | 백업 규칙이 비어 있는데 `allowBackup`이 켜져 있다 | `app/src/main/AndroidManifest.xml:33-35`, `app/src/main/res/xml/` |
 | 30 | 쓰지 않는 의존성(navigation, WorkManager)이 남아 있다 | `app/build.gradle` |
@@ -280,7 +275,7 @@
   화면을 벗어나면 무음이 녹음될 것으로 본다. (`AndroidManifest.xml`의 `SleepTrackingService`)
 - 감지 기준이 시험용으로 낮춘 30dB다. 원래 값은 45dB다. (`utils/SnoringDetector.kt:35`)
 - 감지 결과가 `sleep_records`에 저장되지 않는다. (`ui/viewmodels/SleepViewModel.kt:191`을 부르는 곳이 없다)
-- 첫 실행 때 마이크 권한을 요청하지 않는다. (`utils/PermissionManager.kt:125`)
+- 첫 실행 때 마이크 권한을 요청하지 않는다. (`utils/PermissionManager.kt:15-23`)
 
 ---
 
@@ -318,6 +313,17 @@
 - [ ] Android 14에서 울림·타이머·수면 포그라운드 서비스가 막히지 않고 시작되는지
 - [ ] 수면 알림의 "기상" 버튼으로 기록이 끝나고 화면에 반영되는지
 - [ ] DB 버전 12인 기존 설치 위에 업데이트해도 데이터가 남는지
+
+### 권한 창
+
+- [ ] 설치한 뒤 처음 열면 창이 하나만 뜨고, 닫은 뒤 앱을 다시 열면 뜨지 않는지. 지웠다 다시 설치하면 다시 뜨는지
+- [ ] Android 버전에 있는 권한만 줄로 나오는지 (12·12L은 정확한 알람, 13은 알림 추가, 14 이상은 전체 화면 알림 추가)
+- [ ] "허용"이 알림은 시스템 권한 창, 나머지 둘은 그 권한의 설정 화면을 열고, 돌아오면 줄의 상태가 바뀌는지
+- [ ] 알림 권한을 두 번 거부한 뒤 "허용"을 누르면 앱 설정 화면이 열리는지
+- [ ] 처음 뜬 알림 권한 창을 고르지 않고 뒤로 가기로 닫으면 앱 설정 화면이 이어서 열리는데, 거슬리지 않는지
+- [ ] 없는 권한이 있는 동안 다섯 탭 모두에서 배너가 보이고, 모두 허용하면 배너가 사라지는지
+- [ ] 설정 탭의 "권한 설정"이 같은 창을 열고, Android 11 이하에서는 배너와 권한 카드가 보이지 않는지
+- [ ] 창이 떠 있을 때 화면을 돌려도 창이 하나이고, 글자 크기를 키워도 이름과 버튼이 잘리지 않는지
 
 ### targetSdk 36으로 올리며 바뀐 것
 
@@ -376,6 +382,15 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 
 ## 🚀 해결된 버그
 
+### 2027-01-02에 고친 것
+
+코드와 빌드로 확인했다. 기기 확인은 위 "권한 창" 목록에 남아 있다.
+
+| 문제 | 해결방법 | 위치 | 커밋 |
+|---|---|---|---|
+| 첫 실행 때 권한 창 두 개가 잇달아 뜨고, 권한이 없으면 앱을 열 때마다 다시 뜸 | 세 권한을 창 하나에서 이름·상태·버튼으로 보여 준다. 첫 실행에 한 번만 스스로 뜨고, 그 뒤에는 메인 화면의 배너와 설정 탭에서 연다 | `ui/fragments/PermissionDialogFragment.kt`, `ui/activities/MainActivity.kt:107-128`, `utils/PermissionManager.kt` | `94028c9` |
+| 권한 요청 창에서 "취소"를 누르면 나머지 권한을 묻지 않음 (전 9번) | 차례로 묻던 것을 없앴다. 권한마다 버튼이 따로 있다 | `ui/fragments/PermissionDialogFragment.kt:116-135` | `94028c9` |
+
 ### 2027-01-01에 고친 것
 
 코드와 단위 테스트로 확인했다. 기기 확인은 위 목록에 남아 있다.
@@ -390,7 +405,7 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 | 두 알람이 함께 울리면 하나를 끌 수 없음 | 알림과 PendingIntent의 id가 항목마다 다르다 | `services/AlarmRingService.kt:119-122`, `:496-514` | `e8876ab` |
 | "정지" 버튼이 아무것도 끄지 않음 | 버튼을 없앴다. 해제와 스누즈만 남았다 | `ui/activities/AlarmFullScreenActivity.kt:267-275` | `e8876ab` |
 | 기본음이 아닌 소리를 고르면 무음 | 재생에 실패하면 기본 알람음, 알림음, 벨소리, 진동 차례로 넘어간다 (고른 소리가 반영되지 않는 문제는 7번) | `services/AlarmRingService.kt:603-660` | `e8876ab` |
-| 울리는 동안 프로세스를 붙잡는 장치가 없고 알림에 해제 버튼이 없음 | 포그라운드 서비스가 울림을 맡고, 알림에 해제·스누즈 버튼이 있다. 울리는 중에 앱을 열면 해제 화면으로 간다 | `services/AlarmRingService.kt`, `ui/activities/MainActivity.kt:155-159` | `e8876ab` |
+| 울리는 동안 프로세스를 붙잡는 장치가 없고 알림에 해제 버튼이 없음 | 포그라운드 서비스가 울림을 맡고, 알림에 해제·스누즈 버튼이 있다. 울리는 중에 앱을 열면 해제 화면으로 간다 | `services/AlarmRingService.kt`, `ui/activities/MainActivity.kt:142-146` | `e8876ab` |
 | 스누즈한 "한 번만" 알람이 해제해도 안 꺼지고, 스누즈 예약이 취소되지 않음 | 스누즈도 원래 알람 id로 울리고, 알람을 취소할 때 스누즈 예약도 취소한다 | `utils/NotificationAlarmManager.kt:311-377` | `cdb3303` |
 | 알림 채널의 소리·진동이 앱 소리와 겹침 | 소리·진동이 없는 새 채널을 쓰고 옛 채널은 지운다 | `utils/NotificationAlarmManager.kt:428-449` | `e8876ab` |
 | 목록을 그릴 때마다 알람을 다시 켬 | 값을 넣는 동안 스위치 리스너를 뗀다 | `ui/adapters/AlarmAdapter.kt:53-61` | `cdb3303` |
@@ -424,7 +439,7 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 
 | 문제 | 해결방법 | 위치 | 커밋 |
 |---|---|---|---|
-| 꺼졌다고 적힌 코골이 감지가 실제로는 켜져 있었음 | 감지를 켜지 않고 시작한다. 마이크 권한도 요청하지 않는다 | `ui/viewmodels/SleepViewModel.kt:96-101`, `utils/PermissionManager.kt:125` | `1cbca38` |
+| 꺼졌다고 적힌 코골이 감지가 실제로는 켜져 있었음 | 감지를 켜지 않고 시작한다. 마이크 권한도 요청하지 않는다 | `ui/viewmodels/SleepViewModel.kt:96-101`, `utils/PermissionManager.kt:15-23` | `1cbca38` |
 | 수면 알림의 "기상" 버튼이 기록을 끝내지 않음 | 서비스가 DB 기록을 끝낸다. 앱 버튼과 겹쳐도 한 번만 반영된다 | `services/SleepTrackingService.kt:180-199`, `data/dao/SleepRecordDao.kt:57-58` | `1cbca38` |
 | 자정 전에 잠들면 "오늘 수면"이 안 나옴 | 취침일이 아니라 기상일로 찾는다 | `data/dao/SleepRecordDao.kt:38-39` | `1cbca38` |
 | 리포트 수치가 고정값이고 DB에 저장됨 | 수면과 알람 기록에서 그때그때 계산하고, 기록이 없으면 "기록 없음"으로 보인다. 저장하지 않는다 | `data/repositories/ReportRepository.kt:29-44`, `:82-110` | `c59e3be` |

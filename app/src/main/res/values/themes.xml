@@ -89,6 +89,13 @@
         <item name="colorOutline">@color/switch_track_off</item>      <!-- outline 색상 -->
     </style>
 
+    <!-- 권한 창: 앱의 카드와 같은 색과 모서리 -->
+    <style name="ThemeOverlay.SemoR.PermissionDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/semo_neon_blue</item>
+        <item name="colorSurfaceContainerHigh">@color/alarm_card_bg</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Material3.Corner.Large</item>
+    </style>
+
     <!-- 🐱 Fullscreen Alarm Theme -->
     <style name="Theme.FullScreenAlarm" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowFullscreen">true</item>

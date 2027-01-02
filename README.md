@@ -29,7 +29,7 @@
 - 알람 기록, 주간·4주간·종합 리포트는 아직 데이터가 없습니다
 
 ### ⚙️ 설정
-- 알림 권한 바로가기, 앱 정보
+- 권한 설정 창, 앱 정보
 
 ## 🚧 남은 일
 
@@ -97,6 +97,9 @@ Android Studio에서는 저장소 폴더를 열고 Gradle 동기화 뒤 실행�
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | 울림, 타이머, 수면 추적 서비스 |
 | `RECEIVE_BOOT_COMPLETED` | 재부팅 뒤 알람·타이머 복원 |
 | `WAKE_LOCK`, `VIBRATE` | 울리는 동안 화면·CPU 유지, 진동 |
+
+알림(Android 13 이상), 정확한 알람(12 이상), 전체 화면 알림(14 이상) 권한은 창 하나에서 상태를 보고 허용합니다. 창은 첫 실행에
+없는 권한이 있으면 한 번 뜨고, 그 뒤에는 메인 화면의 배너나 설정 탭에서 엽니다.
 
 매니페스트에는 지금 쓰지 않는 권한(`RECORD_AUDIO`, 저장소·미디어 읽기, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`)도 남아 있습니다.
 코골이 감지는 꺼져 있어 마이크 권한을 요청하지 않습니다.

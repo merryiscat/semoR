@@ -1,6 +1,5 @@
 package com.semo.alarm.ui.fragments
 
-import android.Manifest
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
@@ -8,21 +7,18 @@ import android.content.SharedPreferences
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
 import android.widget.Toast
 import android.webkit.WebView
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.semo.alarm.R
 import com.semo.alarm.databinding.FragmentSettingsBinding
+import com.semo.alarm.utils.PermissionManager
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -79,9 +75,9 @@ class SettingsFragment : Fragment() {
             showAppInfoDialog()
         }
 
-        // 알림 권한 설정
-        binding.layoutNotificationPermission.setOnClickListener {
-            openNotificationSettings()
+        // 권한 설정
+        binding.layoutPermissions.setOnClickListener {
+            PermissionDialogFragment.show(parentFragmentManager)
         }
 
         // 개발자 정보
@@ -102,40 +98,18 @@ class SettingsFragment : Fragment() {
     
     
     private fun updatePermissionStatus() {
-        // 알림 권한 상태
-        val notificationEnabled = NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()
-        binding.textNotificationStatus.text = if (notificationEnabled) "허용됨" else "거부됨"
-        binding.textNotificationStatus.setTextColor(
-            ContextCompat.getColor(
-                requireContext(),
-                if (notificationEnabled) R.color.green else R.color.red
-            )
+        // Android 11 이하에는 물을 권한이 없다
+        binding.cardPermissions.visibility =
+            if (PermissionManager.supported.isEmpty()) View.GONE else View.VISIBLE
+
+        val allGranted = PermissionManager.missing(requireContext()).isEmpty()
+        binding.textPermissionStatus.setText(
+            if (allGranted) R.string.permission_granted else R.string.permission_needed
+        )
+        binding.textPermissionStatus.setTextColor(
+            ContextCompat.getColor(requireContext(), if (allGranted) R.color.green else R.color.orange)
         )
     }
-    
-    
-    private fun openNotificationSettings() {
-        val intent = Intent().apply {
-            when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
-                    action = Settings.ACTION_APP_NOTIFICATION_SETTINGS
-                    putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
-                }
-                else -> {
-                    action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-                    addCategory(Intent.CATEGORY_DEFAULT)
-                    data = Uri.parse("package:${requireContext().packageName}")
-                }
-            }
-        }
-
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            Toast.makeText(requireContext(), "설정 화면을 열 수 없습니다", Toast.LENGTH_SHORT).show()
-        }
-    }
-
 
     private fun showAppInfoDialog() {
         val appInfo = """
