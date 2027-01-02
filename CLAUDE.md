@@ -16,21 +16,21 @@
 장식 그림이나 이모지를 더하지 않고 글자 크기, 정렬, 여백, 면의 밝기로 완성도를 낸다. 값은 모두 `app/src/main/res/values`의
 `colors.xml`·`type.xml`·`dimens.xml`·`styles.xml`·`themes.xml`에 있다. 레이아웃에는 이름을 쓰고 sp·dp·색 값을 바로 적지 않는다.
 
-**입힌 화면**: 메인(머리말·아래 탭·권한 배너), 알람 탭, 알람 추가·편집, 권한 창. **남은 화면**: 타이머, 수면, 리포트, 설정,
-울림 화면. 남은 화면은 테마의 기본값(글꼴, 색, 카드, 버튼)만 받았고 레이아웃에는 예전 값이 그대로 있다.
+모든 화면과 대화상자에 입혔다. 코골이 녹음 목록(`activity_all_snoring_recordings`, `item_snoring_recording`)만은 들어가는 길이
+없는 화면이라 글꼴과 색만 맞췄고, 간격은 예전 값이 그대로 있다.
 
 ### 글꼴
 - **Pretendard 1.3.9** (SIL OFL 1.1). `res/font/pretendard_{regular,medium,semibold,bold}.otf`. 이름이 예약돼 있어 글자를 덜어
   내거나 고친 파일은 이 이름으로 쓸 수 없다. 받은 파일을 그대로 둔다. 라이선스 원문은 `licenses/`에 있고 앱에도 함께 들어간다
-- **`TextAppearance.Material3.*`를 레이아웃에 쓰지 않는다.** 글꼴이 `sans-serif`로, 자간이 넓게 적혀 있다. 남은 화면의
-  `style="@style/TextAppearance.Material3.*"`가 지금 Pretendard로 보이는 것은 `TextView` 기본 스타일의 글꼴이 겹친 결과라 기대지
-  말고 아래 단계로 바꾼다
+- **`TextAppearance.Material3.*`를 레이아웃에 쓰지 않는다.** 글꼴이 `sans-serif`로, 자간이 넓게 적혀 있다
 - **테마에 `fontFamily`를 적지 않는다.** 글자 단계의 굵기를 덮어 제목까지 보통 굵기가 된다
 
 | `android:textAppearance` | 크기·굵기 | 쓰는 곳 |
 |---|---|---|
 | `TextAppearance.SemoR.Time` | 40sp 세미볼드, 숫자 폭 고정 | 알람 시각, 타이머 남은 시간 |
+| `TextAppearance.SemoR.Time.Large` | 72sp 세미볼드, 숫자 폭 고정 | 울림 화면의 시각 |
 | `TextAppearance.SemoR.Value` | 16sp 세미볼드, 숫자 폭 고정 | 줄 안의 숫자 값 (볼륨 70%) |
+| `TextAppearance.SemoR.Value.Large` | 24sp 세미볼드, 숫자 폭 고정 | 카드의 주된 값 (수면 7시간 30분) |
 | `TextAppearance.SemoR.Title` | 26sp 볼드 | 탭 화면의 제목 |
 | `TextAppearance.SemoR.Heading` | 18sp 세미볼드 | 카드·툴바·대화상자 제목 |
 | `TextAppearance.SemoR.Body` | 16sp | 본문, 줄 이름 |
@@ -51,6 +51,7 @@
 
 ### 간격과 모서리
 - 간격 `space_xs·s·m·l·xl` = 4·8·12·16·24dp. 화면 양옆 `screen_margin`, 카드 안쪽 `card_padding`은 16dp
+- 이름과 값(스위치)이 놓이는 한 줄의 높이 `row_height` 56dp, 빈 상태의 아이콘 `empty_icon` 56dp
 - 모서리 `corner_control` 12dp(버튼·칩), `corner_card` 16dp(카드·입력 칸·추가 버튼), `corner_dialog` 24dp
 
 ### 위젯 스타일
@@ -61,7 +62,10 @@
 | `Widget.SemoR.Card` (기본) | 묶음 하나. 테두리와 그림자가 없다 |
 | `Widget.SemoR.Button` (기본) / `.Secondary` | 화면의 주요 버튼 하나(저장) / 그 옆의 다른 버튼(취소) |
 | `Widget.SemoR.Button.Small` / `.Small.Secondary` | 줄 안의 작은 버튼. 주요(허용) / 보조(미리 듣기) |
-| `Widget.SemoR.Button.Text` / `.Icon` | 카드 제목 옆의 글자 버튼 / 목록 줄의 편집·삭제 아이콘 |
+| `Widget.SemoR.Button.Text` / `.Icon` | 카드 제목 옆의 글자 버튼 / 목록 줄의 편집·삭제 아이콘. 카드 오른쪽 선에 맞추려면 `icon_button_edge` |
+| `Widget.SemoR.Button.Icon.Toggle` | 켜고 끄는 아이콘 버튼(타이머 시작·일시정지). `isSelected`가 켜짐이다 |
+| `Widget.SemoR.Row` | 카드 안에서 누르면 창이 열리는 한 줄(설정). 끝에 `ic_chevron_right_24`를 둔다 |
+| `Widget.SemoR.TabLayout` (기본) | 화면 안의 탭(리포트) |
 | `Widget.SemoR.Switch` (기본) | `MaterialSwitch`. `SwitchMaterial`은 쓰지 않는다 |
 | `Widget.SemoR.Slider` (기본) | 볼륨. `SeekBar`는 쓰지 않는다. 좌우 여백에 `slider_edge`를 주면 막대 끝이 카드 안쪽 선에 맞는다 |
 | `Widget.SemoR.Chip.Choice` | 여럿 가운데 고르는 칩(요일). 한 줄은 `layout_weight`로 똑같이 나눈다 |
@@ -71,8 +75,8 @@
 
 - 대화상자는 `MaterialAlertDialogBuilder`로 만든다. 되돌릴 수 없는 일을 묻는 창은 두 번째 인자로
   `R.style.ThemeOverlay_SemoR_Dialog_Destructive`를 준다(버튼이 빨강)
-- `SemoRSwitchStyle`, `Material3NumberPickerTheme`, `colors.xml`의 "아직 새 스타일을 입히지 않은 화면이 쓰는 이름"은 남은 화면을
-  입히면 지운다
+- `DatePickerDialog`는 테마의 `android:datePickerDialogTheme`으로 같은 모습이 된다
+- 빈 상태는 회색 아이콘, 사실 한 마디, 추가 버튼이 있으면 그 버튼 하나다. 그때 떠 있는 추가 버튼은 숨긴다
 
 ## 🔍 수면 이벤트 로그 시스템
 
@@ -105,7 +109,7 @@
 | 🌙 수면 체크 | 취침·기상 기록, 오늘 수면, 평균 | 차트, 지난 기록 목록, 수면 품질 점수, 7일 평균 |
 | 📊 리포트 | 오늘의 수면 시간과 제안만 실제 기록으로 표시 | 알람 기록 저장, 타이머 사용 기록, 주간·4주간·종합 탭 |
 | ⚙️ 설정 | 권한 창 바로가기, 정보 창 | 저장되는 설정 값이 없음 |
-| 🏗️ 데이터·빌드 | Room 버전 12, Groovy 빌드, release 서명 설정, targetSdk 36 | 첫 마이그레이션, lint 오류 5개 |
+| 🏗️ 데이터·빌드 | Room 버전 12, Groovy 빌드, release 서명 설정, targetSdk 36 | 첫 마이그레이션, lint 오류 1개 |
 
 ### 🎯 남은 개발 과제
 1. **알람 기록 저장**: `alarm_history`에 넣는 코드가 없어 일반 리포트가 늘 비어 있다
@@ -181,7 +185,8 @@ app/src/main/java/com/semo/alarm/
   카운트다운이 종료까지 맡는다(화면이 꺼져 있으면 늦을 수 있다)
 - **복구**: 프로세스가 죽거나 재부팅해도 끝나는 시각 기록(`TimerEndStore`)으로 이어 돌리거나 정리한다. DB의 실행 상태는 기록보다
   늦게 쓰이므로 둘이 다르면 기록을 믿고, DB에서 지워진 타이머의 기록만 버린다
-- **롱클릭 편집**: 타이머 목록에서 편집 화면으로 이동
+- **타이머 줄**: 시작·일시정지, 리셋(시작한 타이머만), 편집, 삭제 버튼. 줄을 누르면 시작·일시정지, 길게 누르면 편집이다.
+  타이머 탭과 카테고리 안의 목록이 `ui/adapters/TimerItemBinding.kt`를 함께 쓴다
 
 ### 3. 수면 체크
 - 취침/기상 시간 기록 (앱 버튼과 알림의 기상 버튼)
@@ -191,7 +196,7 @@ app/src/main/java/com/semo/alarm/
 
 ### 4. 설정 & 리포트
 - 설정: 권한 창 바로가기, 앱 정보·개발자·라이선스 창
-- 리포트: 오늘의 수면 시간과 제안. 기록이 없는 항목은 "기록 없음"으로 보인다
+- 리포트: 오늘의 수면 시간과 제안. 기록이 없는 항목은 이름만 "기록 없음" 카드 하나에 모은다
 
 ## ✅ 확인 방법
 

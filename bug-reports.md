@@ -15,7 +15,7 @@
 #### 문제 설명
 - `alarm_history` 테이블에 행을 넣는 코드가 없다. `insertAlarmHistory`는 정의만 있고 부르는 곳이 없다.
 - 리포트 탭의 첫 화면인 "일반 리포트"는 이 테이블만 보여 주므로 언제나 빈 화면이다.
-- "주간 리포트 > 오늘"의 알람 해제 시간도 같은 까닭으로 언제나 "기록 없음"이다.
+- "주간 리포트 > 오늘"의 알람 해제 시간도 같은 까닭으로 언제나 기록이 없는 것으로 나온다.
 
 #### 고칠 방향
 - `AlarmRingService`가 울리기 시작할 때와 해제·스누즈할 때 기록을 넣는다.
@@ -43,7 +43,7 @@
   알람음으로 울리므로 무음은 아니지만, 고른 것이 반영되지 않는다. "음악 파일에서 선택"도 파일을 고르지 않는다.
 - 같은 값으로 "미리 듣기"를 누르면 재생에 실패했다는 메시지가 나온다.
 - 타이머의 "음악 파일 선택"은 아직 없는 기능이라는 안내만 나온다. 타이머의 나머지 소리는 주소로 저장된다.
-- 위치: `ui/activities/AddEditAlarmActivity.kt:398-409`, `:437`, `ui/activities/AddEditTimerActivity.kt:276-279`
+- 위치: `ui/activities/AddEditAlarmActivity.kt:398-409`, `:437`, `ui/activities/AddEditTimerActivity.kt:253-256`
 
 #### 8. 정확한 알람 권한이 없으면 알람 예약을 건너뛰고, 스누즈와 타이머 종료는 늦을 수 있다
 - 알람: 예약하지 않고 로그만 남긴다. 화면에는 저장됐다고 나오고 목록에는 켜진 알람으로 남는다. 권한을 다시 켜면 그때 예약된다.
@@ -81,27 +81,27 @@
 
 #### 11. 카테고리를 지워도 안의 타이머가 지워지지 않는다
 - 확인 창은 "카테고리 내 모든 타이머도 함께 삭제됩니다"라고 하지만, 실제로는 독립 타이머로 바뀌어 메인 목록에 나타난다.
-- 위치: `ui/fragments/CustomTimerFragment.kt:207`, `data/entities/TimerTemplate.kt:18` (`SET_NULL`)
+- 위치: `ui/fragments/CustomTimerFragment.kt:212`, `data/entities/TimerTemplate.kt:18` (`SET_NULL`)
 
 #### 12. 타이머 편집을 저장하면 실행 상태가 어긋난다
 - 화면을 열 때 받은 값을 통째로 덮어쓴다. 편집하는 사이 타이머가 끝났으면 DB가 다시 "실행 중"이 된다. 그 타이머를 한 번
   누르거나 앱을 다시 시작하면 멈춘 상태로 정리된다.
 - 실행 중인 타이머의 시간·이름을 바꿔도 돌고 있는 카운트다운과 알림에는 반영되지 않는다.
 - 일시정지한 타이머의 시간을 바꿔도 예전 남은 시간으로 이어진다. 리셋해야 새 시간이 된다.
-- 위치: `ui/activities/AddEditTimerActivity.kt:533-555`, `data/dao/TimerTemplateDao.kt:52-53`
+- 위치: `ui/activities/AddEditTimerActivity.kt:462-484`, `data/dao/TimerTemplateDao.kt:52-53`
 
 #### 13. 타이머 화면의 LiveData 관찰자가 계속 쌓인다
 - `observeForever`를 걸고 떼지 않는다. 화면에 돌아오거나 타이머를 시작·리셋할 때마다 늘어난다.
 - DB의 남은 시간은 매초 갱신되지 않으므로, 다른 타이머를 시작하거나 멈추면 실행 중인 타이머 표시가 시작 시점 값으로
   돌아갔다가 다음 초에 맞춰진다.
-- 위치: `ui/viewmodels/CustomTimerViewModel.kt:63`, `:81`, `:168`, `:280`, `:420-435`
+- 위치: `ui/viewmodels/CustomTimerViewModel.kt:64`, `:82`, `:169`, `:284`, `:424-439`
 
 ### 수면
 
 #### 14. "최근 7일 평균"이 전체 기간 평균이다
-- 평균 쿼리에 날짜 조건이 없다. 옆의 "기록 개수: N일"은 7일 전부터 센 기록 건수이고 날짜 수가 아니다.
-- 위치: `data/dao/SleepRecordDao.kt:25-32`, `ui/fragments/SleepFragment.kt:132`,
-  `app/src/main/res/layout/fragment_sleep.xml:195`
+- 평균 쿼리에 날짜 조건이 없다. 그 아래의 "기록 N개"는 7일 전부터 센 기록 건수라 평균을 낸 기록 수와 다르다.
+- 위치: `data/dao/SleepRecordDao.kt:25-32`, `ui/fragments/SleepFragment.kt:132-145`,
+  `app/src/main/res/layout/fragment_sleep.xml:180`
 
 #### 15. 프로세스가 죽거나 재부팅하면 수면 추적 알림이 돌아오지 않는다
 - 서비스가 다시 떠도 아무 일도 하지 않아 경과 시간 알림과 "기상" 버튼이 사라진다.
@@ -112,31 +112,27 @@
 #### 16. 예전에 쌓인 코골이 녹음을 앱에서 지울 수 없다
 - 코골이 감지가 켜져 있던 버전이 저장한 파일이 `/Android/data/com.semo.alarm/files/Music/snoring_records/`에 남는다.
   자동 정리는 새 녹음을 시작할 때만 돌고, 녹음 목록 화면으로 가는 길도 막혀 있다.
-- 위치: `utils/SnoringAudioRecorder.kt:64`, `:195`, `ui/fragments/SleepFragment.kt:262`
+- 위치: `utils/SnoringAudioRecorder.kt:64`, `:195`, `ui/fragments/SleepFragment.kt:263`
 
 ### 리포트·설정
 
 #### 17. 주간·4주간·종합 리포트는 화면만 있다
-- 세 탭 모두 "구현 예정" 글자만 나온다. 타이머 사용 기록은 저장하는 곳이 없고, 사용 횟수를 올리는 `incrementUsageCount`도
+- 세 탭 모두 "준비 중"만 나온다. 타이머 사용 기록은 저장하는 곳이 없고, 사용 횟수를 올리는 `incrementUsageCount`도
   부르는 곳이 없다.
-- 위치: `ui/fragments/ReportTodayFragment.kt:94-117`, `data/repositories/TimerRepository.kt:94`
+- 위치: `ui/fragments/ReportTodayFragment.kt:110-111`, `data/repositories/TimerRepository.kt:94`
 
 #### 18. 값을 저장하는 설정이 없다
 - 설정 화면에는 권한 창 바로가기와 정보 창 세 개(앱 정보, 개발자, 라이선스)만 있다.
-- 위치: `ui/fragments/SettingsFragment.kt:72-92`
+- 위치: `ui/fragments/SettingsFragment.kt:66-86`
 
 ### 출시 준비
 
 #### 20. `lintDebug`가 실패해 `./gradlew build`도 실패한다
-오류 5개, 경고 377개다(글꼴과 공통 스타일을 넣기 전에 센 수다).
-경고 가운데 71개(UseKtx 57, DefaultLocale 11, ImplicitSamInstance 3)는 AGP 8.1.4의 lint에서는 나오지
-않던 종류다.
+오류 1개, 경고 162개다(2027-01-02, 모든 화면에 공통 스타일을 입힌 뒤에 셌다).
 
 | 종류 | 위치 |
 |---|---|
 | MissingPermission | `utils/SnoringDetector.kt:372` |
-| SuspiciousIndentation | `ui/fragments/TimerCategoryFragment.kt:113` |
-| UseAppTint 3개 | `app/src/main/res/layout/fragment_daily_report.xml:32`, `:52`, `item_recent_alarm.xml:80` |
 
 #### 21. 저장소에 두지 말아야 할 파일이 추적되고 있다
 - `.claude/settings.local.json`: 개인 PC 경로와 넓은 명령 허용이 들어 있다. 비밀 값은 없다.
@@ -182,12 +178,11 @@
 
 | # | 문제 | 위치 |
 |---|---|---|
-| 22 | 타이머 표시가 1초 앞서고, 마지막 1초는 멈춘 것처럼 전체 시간이 보인다. 그 1초에 일시정지하면 남은 시간이 0으로 저장돼 처음부터 다시 돈다 | `services/TimerForegroundService.kt:765`, `:817`, `ui/adapters/TimerTemplateAdapter.kt:47-63`, `ui/adapters/MixedTimerAdapter.kt:100-114` |
-| 23 | 카테고리 저장은 DB 결과를 기다리지 않고 "저장되었습니다"를 띄우고 닫는다. 실패해도 알 수 없다 | `ui/activities/AddEditCategoryActivity.kt:87-100` |
+| 22 | 타이머 표시가 1초 앞서고, 마지막 1초는 멈춘 것처럼 전체 시간이 보인다. 그 1초에 일시정지하면 남은 시간이 0으로 저장돼 처음부터 다시 돈다 | `services/TimerForegroundService.kt:765`, `:817`, `ui/adapters/TimerItemBinding.kt:22-23` |
+| 23 | 카테고리 저장은 DB 결과를 기다리지 않고 "저장되었습니다"를 띄우고 닫는다. 실패해도 알 수 없다 | `ui/activities/AddEditCategoryActivity.kt:83-96` |
 | 24 | 수면 로그가 세션마다 30초 주기 작업을 새로 걸고 취소하지 않아, 프로세스가 사는 동안 쌓인다 | `utils/SleepEventLogger.kt:72-74` |
 | 25 | 일반 리포트의 날짜 하한이 오늘이 아니라 고른 날짜에서 31일 전이라, 고를 때마다 뒤로 밀린다 | `ui/fragments/DailyReportFragment.kt:101-122` |
 | 26 | 쓰지 않는 권한을 선언한다: `RECORD_AUDIO`, 저장소 읽기·쓰기, `READ_MEDIA_AUDIO`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `app/src/main/AndroidManifest.xml:21-29` |
-| 27 | 앱 정보 글이 실제와 다르다: 버전이 "ver.0.90"으로 적혀 있고(빌드는 "beta 1.0"), 없는 기능(수면 주간·야간 선택, 주간 리포트 평균)을 적는다 | `ui/fragments/SettingsFragment.kt:67`, `:115-155` |
 | 28 | 수면 시작 때 배터리 최적화를 "설정에서 변경할 수 있습니다"라고 안내하지만 앱 설정 화면에 그 항목이 없다 | `ui/viewmodels/SleepViewModel.kt:246` |
 | 29 | 백업 규칙이 비어 있는데 `allowBackup`이 켜져 있다 | `app/src/main/AndroidManifest.xml:33-35`, `app/src/main/res/xml/` |
 | 30 | 쓰지 않는 의존성(navigation, WorkManager)이 남아 있다 | `app/build.gradle` |
@@ -196,8 +191,8 @@
 | 34 | 알람이 울리는 순간이나 직후에 그 알람을 고쳐 저장하면 새 설정과 엇갈린다. 이미 발송된 알람은 그 순간 저장된 새 설정으로 한 번 울릴 수 있다. "한 번만" 알람이면 그 울림을 해제할 때, 또는 저장 직후 앞선 울림의 해제가 처리될 때 알람이 꺼져 새 시각에는 울리지 않는다. 해제는 DB의 지금 값만 보므로 울리던 것과 새로 저장한 것을 가리지 못한다. 오래된 발송을 걸러 낼 수도 있지만, 잘못 가리면 울려야 할 알람을 놓치므로 그대로 둔 선택이다 | `services/AlarmRingService.kt:331-359`, `:371-383`, `:411-441`, `ui/viewmodels/AlarmViewModel.kt:74-84` |
 | 35 | 울리지 못함 알림에 알람 라벨이 없어 제목이 "알람"으로만 나온다. 타이머는 이름이 나온다 | `services/AlarmRingService.kt:124-126`, `:232` |
 | 37 | 일시정지한 타이머를 앱에서 시작한 직후(DB를 읽는 사이) 알림의 "중지"를 누르면 타이머가 중지됐다가 다시 시작된다. 알림의 중지는 기다리는 시작 요청을 버리지 않는다. 앱의 리셋·삭제는 버린다 | `services/TimerForegroundService.kt:861-880`, `:362-369` |
-| 38 | 시간 추가도 DB를 읽은 뒤 명령을 보내고 실행 구분이 없어, 그사이 리셋하고 다시 시작하면 옛 추가가 새 실행에 붙을 수 있다. 지금은 부르는 화면이 없어 드러나지 않는다 | `ui/viewmodels/CustomTimerViewModel.kt:397-418`, `services/TimerForegroundService.kt:829-859` |
-| 39 | 리셋 직후 다시 시작하면 리셋이 DB에 쓰이기 전 값을 읽을 수 있다. 그러면 전체 시간이 아니라 리셋 전 남은 시간으로 시작하거나, 아직 실행 중으로 보여 시작이 무시된다. 이번 수정 전부터 있던 것이다 | `ui/viewmodels/CustomTimerViewModel.kt:336-361`, `:377-390` |
+| 38 | 시간 추가도 DB를 읽은 뒤 명령을 보내고 실행 구분이 없어, 그사이 리셋하고 다시 시작하면 옛 추가가 새 실행에 붙을 수 있다. 지금은 부르는 화면이 없어 드러나지 않는다 | `ui/viewmodels/CustomTimerViewModel.kt:401-422`, `services/TimerForegroundService.kt:829-859` |
+| 39 | 리셋 직후 다시 시작하면 리셋이 DB에 쓰이기 전 값을 읽을 수 있다. 그러면 전체 시간이 아니라 리셋 전 남은 시간으로 시작하거나, 아직 실행 중으로 보여 시작이 무시된다. 이번 수정 전부터 있던 것이다 | `ui/viewmodels/CustomTimerViewModel.kt:340-365`, `:381-394` |
 | 40 | 시작 명령을 보낸 직후, 서비스가 받기 전에 프로세스가 죽으면 그 시작은 무시된다. 시작 요청 번호가 메모리에만 있어 다시 뜬 서비스가 받아들이지 않는다. 타이머는 멈춘 상태로 남는다 | `services/TimerForegroundService.kt:172-213`, `:608-623` |
 | 41 | 2025년 버전(`fa0d312`)에서 스누즈를 걸어 둔 채 업데이트하면 그 스누즈는 울리지 않는다. 옛 스누즈는 `alarm_id`에 원래 id가 아니라 id+60000을 실어, 지금 코드는 없는 알람으로 보고 거른다. 스누즈한 알람을 다시 스누즈한 예약(id+120000)은 지금 취소 코드가 찾지도 못해, 알람을 지워도 발송될 때까지 남는다 | `services/AlarmRingService.kt:411-429`, `utils/NotificationAlarmManager.kt:311-323`, `:418-419` |
 | 42 | 2025년 버전이 건 본 예약에는 울릴 시각(`EXTRA_TRIGGER_AT`)도 기록(`alarm_triggers`)도 없다. 업데이트 뒤 첫 재예약이 발송 직전에 겹치면 다음 시각으로 바뀌어 이번 울림을 잃을 수 있고, 그 예약이 울린 직후 1분 안쪽의 새 시각으로 저장하면 다음 반복으로 밀릴 수 있다. 첫 재예약이 끝나면 새 형식이 되어 없어진다 | `utils/NotificationAlarmManager.kt:82-89`, `:103-115`, `:230-263` |
@@ -263,7 +258,7 @@
   - 시계를 앞으로 돌려 알람 시각을 10분 넘게 지나치면, 시스템의 발송이 먼저면 울리고 재예약이 먼저면 다음 시각으로 넘어간다.
 - **Android 15 이상에서는 상태 바와 내비게이션 바 자리를 맞닿은 화면 색으로 칠한다**: targetSdk 35부터 화면이 시스템 바
   뒤까지 그려지고 테마의 상태 바·내비게이션 바 색은 쓰이지 않는다. Android 14 이하에서는 테마가 두 바를 화면 바탕색으로
-  칠한다. 툴바가 카드 색인 화면(타이머·카테고리)은 15 이상에서만 상태 바까지 툴바 색이 이어진다.
+  칠한다.
   레이아웃은 그대로 두고 내용 틀에 시스템 바·카메라 구멍·키보드
   만큼 여백을 준다. 새 화면을 만들면 `setContentView` 뒤에 `fitContentInsideSystemBars()`를 부른다. Android 14 이하에서는
   이 함수와 울림 화면의 여백 처리가 버전을 보고 건너뛴다. 색은 코드로 본 것이고
@@ -329,7 +324,7 @@
 
 ### 글꼴과 공통 스타일
 
-서버에서 그린 스크린샷(360dp 너비, Android 16)으로만 보았다.
+서버에서 그린 스크린샷(360dp 너비, 울림 화면은 320dp도, Android 16)으로만 보았다.
 
 - [ ] Android 7·8에서 글꼴이 Pretendard로 나오고 제목·버튼의 굵기가 구분되는지
 - [ ] 기기를 밝은 모드로 두어도 어두운 화면이 그대로 나오고 상태 바 아이콘이 보이는지
@@ -339,9 +334,16 @@
 - [ ] "미리 듣기"가 고른 볼륨으로 소리를 내는지
 - [ ] 예전 버전에서 저장한 알람을 열었을 때 볼륨이 저장한 값 그대로인지
 - [ ] 글자 크기를 가장 크게 했을 때 요일 칩, 시각 휠, 알람 목록, 아래 탭의 글자가 잘리지 않는지
-- [ ] 알람 편집에서 키보드가 떴을 때 아래의 저장·취소 줄이 입력 칸을 가리지 않는지
+- [ ] 알람·타이머·카테고리 편집에서 키보드가 떴을 때 아래의 저장·취소 줄이 입력 칸을 가리지 않는지
 - [ ] 시각 휠을 돌릴 때 고른 줄이 바탕 띠에 맞고, 눌러서 숫자를 직접 넣을 수 있는지
 - [ ] TalkBack이 편집·삭제 버튼, 스위치, 볼륨 슬라이더의 이름과 값을 읽는지
+- [ ] 타이머 탭이 카테고리부터 보이게 열리고, 타이머가 도는 동안 줄이 매초 깜빡이거나 길게 누르기가 끊기지 않는지
+- [ ] 타이머 줄의 시작·일시정지·리셋·편집 버튼이 저마다 제 일을 하고, 카드 누르기·길게 누르기와 겹쳐 두 번 동작하지 않는지
+- [ ] 타이머 편집의 휠과 "+1분" 같은 버튼이 시간을 맞게 바꾸고, 저장한 타이머를 열면 고른 알람음 이름이 나오는지
+- [ ] 수면 탭의 "취침 시작"과 "기상" 가운데 누를 수 있는 쪽만 네온 블루이고, 수면 중에 경과 시간이 늘어나는지
+- [ ] 리포트의 날짜 창이 앱의 다른 창과 같은 바탕과 모서리로 나오는지 (Android 버전마다 시스템이 그린다)
+- [ ] 메리가 나타나고 움직이는 동안 둘레에 네모난 테두리가 보이지 않는지
+- [ ] 글자 크기를 가장 크게 했을 때 울림 화면의 시각과 버튼, 1시간이 넘는 타이머의 시각이 잘리지 않는지
 
 ### targetSdk 36으로 올리며 바뀐 것
 
@@ -363,9 +365,6 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 ### 아직 결함인지 모르는 것
 - [ ] 포그라운드 승격이 거부됐을 때 울림과 타이머가 이어지는지, 시스템이 앱을 중단시키지 않는지. 코드는 예외를 잡고 이어 간다
       (`services/AlarmRingService.kt:782-799`의 `showForeground`, `services/TimerForegroundService.kt:677-687`의 `enterForeground`)
-- [ ] 타이머 볼륨 0%에서 손잡이와 막대가 회색으로 보이는지. 레이아웃이 네온 블루 틴트를 지정해
-      (`app/src/main/res/layout/activity_add_edit_timer.xml:387-389`) 코드에서 바꾼 회색이 덮일 수 있다
-- [ ] 타이머가 도는 동안 목록이 매초 깜빡이거나 롱클릭이 끊기는지
 - [ ] 타이머 추가·편집 화면을 돌리면 입력한 값이 사라지는지
 - [ ] 타이머를 6개 넘게 돌릴 때 알림의 시간이 건너뛰는지, 알림 순서가 유지되는지
 - [ ] 예약 수가 상한에 닿았을 때 47번의 증상이 적은 대로 나타나는지, 기기의 상한이 500개인지
@@ -410,6 +409,12 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 | 알람 탭의 "활성 알람 N개"가 꺼진 알람까지 셈 | 켜진 알람만 센다 | `ui/fragments/AlarmFragment.kt` | `74c7d7a` |
 | 알람을 편집 화면에서 열고 저장하면 볼륨이 1% 낮아지는 값이 있음 (예: 59%가 58%로 보이고 그대로 저장됨) | 버림 대신 반올림으로 읽는다 | `ui/activities/AddEditAlarmActivity.kt:282` | `74c7d7a` |
 | 360dp 너비에서 알람 편집의 요일 글자와 볼륨 테스트 버튼의 그림이 잘림 | 칩이 줄을 똑같이 나눠 갖고, 테스트 버튼은 글자가 있는 "미리 듣기"로 바꿨다 | `app/src/main/res/layout/activity_add_edit_alarm.xml` | `74c7d7a` |
+| 독립 타이머가 있으면 타이머 탭이 아래로 밀린 채 열려 카테고리가 보이지 않음 | 카테고리와 독립 타이머를 둘 다 읽은 뒤 한 번에 보인다 | `ui/fragments/CustomTimerFragment.kt` (`updateMixedList`) | `26b0421` |
+| 360dp 너비에서 일반 리포트의 종류·상태 글자가 잘림 | 표를 없애고 이름 아래 한 줄에 종류와 상태를 적는다 | `app/src/main/res/layout/item_recent_alarm.xml` | `26b0421` |
+| 타이머 볼륨 0%의 회색이 레이아웃의 틴트에 덮일 수 있고, 편집 화면을 열면 볼륨이 1% 낮아지는 값이 있음 | 알람 편집과 같은 슬라이더로 바꾸고 반올림으로 읽는다 | `ui/activities/AddEditTimerActivity.kt` | `26b0421` |
+| 기본음이 아닌 소리를 고른 타이머를 편집하면 "기본 알람음"으로 보임 | 저장된 주소에서 이름을 찾아 보인다 | `ui/activities/AddEditTimerActivity.kt` (`selectSound`) | `26b0421` |
+| 앱 정보의 버전이 빌드와 다르고 없는 기능을 적음 (전 27번) | 버전은 설치된 앱에서 읽고, 기능 목록은 뺐다 | `ui/fragments/SettingsFragment.kt` | `26b0421` |
+| 메리 둘레에 흐린 네모 테두리가 보임 | 그림 가장자리에 남아 있던 옅은 회색을 비웠다 | `app/src/main/res/drawable/character_merry_idle_01.png` | `26b0421` |
 | 아래 탭의 리포트·설정 그림이 알람 그림 | 제 그림으로 바꿨다 | `app/src/main/res/menu/bottom_navigation_menu.xml` | `74c7d7a` |
 | 권한 요청 창에서 "취소"를 누르면 나머지 권한을 묻지 않음 (전 9번) | 차례로 묻던 것을 없앴다. 권한마다 버튼이 따로 있다 | `ui/fragments/PermissionDialogFragment.kt:116-135` | `94028c9` |
 
@@ -455,7 +460,7 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 | 타이머별 소리·볼륨·진동이 종료 때 쓰이지 않음 | 울림 서비스가 타이머에 저장된 값을 읽어 울린다 | `services/AlarmRingService.kt:444-466` | `e8876ab` |
 | 종료 알림이 타이머를 구분하지 않음 | 알림 id가 타이머마다 다르다 | `services/AlarmRingService.kt:119-122` | `e8876ab` |
 | 시작을 누른 직후 리셋하거나 지우면, 뒤늦게 도착한 시작 명령으로 타이머가 되살아나 울림 | 시작을 누른 순간 요청 번호를 받아(`newStartRequest`) 명령에 싣고(`requestStart`), 서비스는 그 요청이 살아 있을 때만 시작한다. 리셋·삭제는 `discardTimer`에서 기다리는 요청을 버린다. DB의 실행 상태도 서비스가 요청을 받아들일 때만 쓴다 | `services/TimerForegroundService.kt:172-213` (`TimerStartRequests`), `:313-369`, `:608-623`, `ui/viewmodels/CustomTimerViewModel.kt:336-361` | `a92476a` |
-| 실행 중 타이머를 지워도 계속 돌고 울림 | 지울 때 카운트다운, 알림, 종료 알람을 함께 없앤다 | `ui/viewmodels/CustomTimerViewModel.kt:256-272`, `services/TimerForegroundService.kt:362-369` | `beb0ed3` |
+| 실행 중 타이머를 지워도 계속 돌고 울림 | 지울 때 카운트다운, 알림, 종료 알람을 함께 없앤다 | `ui/viewmodels/CustomTimerViewModel.kt:260-276`, `services/TimerForegroundService.kt:362-369` | `beb0ed3` |
 
 #### 수면·리포트·데이터·빌드
 
@@ -489,15 +494,14 @@ Android 15·16 기기가 있어야 보인다. 3버튼 내비게이션과 제스�
 **현황**: 2025년에는 화면만 숨겨지고 감지와 녹음은 계속 돌았다. 지금은 수면을 시작해도 감지를 켜지 않는다.
 `SnoringDetector.kt`와 녹음 화면 코드, `RECORD_AUDIO` 권한 선언은 남아 있다(16번, 26번).
 
-#### ✅ 타이머 볼륨바 색상 표시 오류 (코드 수정됨, 기기 확인 필요)
+#### ✅ 타이머 볼륨바 색상 표시 오류 (해결됨)
 **해결일**: 2025-09-29
-**위치**: `ui/activities/AddEditTimerActivity.kt:332-345`
 **문제**: 볼륨 0일 때 네온블루색으로 표시되던 문제
-**해결방법**: `updateSeekBarColors()`에서 0이면 회색 drawable을 넣는다. 레이아웃의 틴트가 덮을 수 있어 기기에서 봐야 한다.
+**해결방법**: 2027-01-02에 슬라이더로 바꾸며 다시 고쳤다. 위 표에 있다.
 
 #### ✅ 타이머 편집 버그 (해결됨)
 **해결일**: 2025-09-10
-**위치**: `ui/activities/AddEditTimerActivity.kt:533-555`
+**위치**: `ui/activities/AddEditTimerActivity.kt:462-484`
 **문제**: 편집 시 새 타이머 생성되던 문제
 **해결방법**: 같은 ID로 덮어쓴다. 이 방식의 부작용은 12번에 있다.
 
