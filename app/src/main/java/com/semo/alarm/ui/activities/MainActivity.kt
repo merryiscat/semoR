@@ -34,10 +34,7 @@ class MainActivity : AppCompatActivity() {
         
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        fitContentInsideSystemBars(
-            topBarColor = R.color.md_theme_surfaceContainerLow,
-            bottomBarColor = R.color.md_theme_surfaceContainerLow
-        )
+        fitContentInsideSystemBars()
         
         // 알람 매니저 초기화
         notificationAlarmManager = NotificationAlarmManager(this)
@@ -121,10 +118,7 @@ class MainActivity : AppCompatActivity() {
     private fun updatePermissionBanner() {
         val missing = PermissionManager.missing(this)
         binding.permissionBanner.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
-        binding.textMissingPermissions.text = getString(
-            R.string.permission_missing,
-            missing.joinToString { getString(it.nameRes) }
-        )
+        binding.textMissingPermissions.text = missing.joinToString { getString(it.nameRes) }
     }
     
     override fun onResume() {

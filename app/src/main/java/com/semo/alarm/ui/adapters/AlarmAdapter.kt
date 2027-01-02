@@ -2,9 +2,11 @@ package com.semo.alarm.ui.adapters
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.semo.alarm.R
 import com.semo.alarm.data.entities.Alarm
 import com.semo.alarm.databinding.ItemAlarmBinding
 
@@ -37,6 +39,13 @@ class AlarmAdapter(
                 }
             }
             
+            binding.btnEdit.setOnClickListener {
+                val position = adapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    onAlarmClick(getItem(position))
+                }
+            }
+            
             binding.btnDelete.setOnClickListener {
                 val position = adapterPosition
                 if (position != RecyclerView.NO_POSITION) {
@@ -60,19 +69,12 @@ class AlarmAdapter(
                 }
             }
             
-            // 활성화 상태에 따른 시각적 피드백 - 세모알 아이덴티티 색상 적용
+            // 꺼진 알람은 글자를 딥 그레이로 가라앉힌다
             val context = binding.root.context
-            if (alarm.isActive) {
-                binding.accentBar.setBackgroundColor(context.getColor(com.semo.alarm.R.color.neon_blue))
-                binding.textViewTime.alpha = 1.0f
-                binding.textViewLabel.alpha = 1.0f
-                binding.textViewDays.alpha = 1.0f
-            } else {
-                binding.accentBar.setBackgroundColor(context.getColor(com.semo.alarm.R.color.day_chip_off_bg))
-                binding.textViewTime.alpha = 0.6f
-                binding.textViewLabel.alpha = 0.6f
-                binding.textViewDays.alpha = 0.6f
-            }
+            val timeColor = if (alarm.isActive) R.color.md_theme_onSurface else R.color.deep_gray
+            val labelColor = if (alarm.isActive) R.color.md_theme_onSurface else R.color.md_theme_onSurfaceVariant
+            binding.textViewTime.setTextColor(ContextCompat.getColor(context, timeColor))
+            binding.textViewLabel.setTextColor(ContextCompat.getColor(context, labelColor))
         }
         
         private fun formatDays(days: List<String>): String {

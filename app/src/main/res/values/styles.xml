@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== 모서리 ===== -->
+    <style name="ShapeAppearance.SemoR.Control" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/corner_control</item>
+    </style>
+
+    <style name="ShapeAppearance.SemoR.Card" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/corner_card</item>
+    </style>
+
+    <style name="ShapeAppearance.SemoR.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/corner_dialog</item>
+    </style>
+
+    <!-- ===== 글: textAppearance를 적지 않은 TextView도 세모알 글꼴로 나온다 ===== -->
+    <style name="Widget.SemoR.TextView" parent="Widget.MaterialComponents.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Secondary</item>
+    </style>
+
+    <!-- ===== 카드: 테두리와 그림자 없이 면의 밝기로 떠 보인다 ===== -->
+    <style name="Widget.SemoR.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/md_theme_surface</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Card</item>
+    </style>
+
+    <!-- ===== 버튼 ===== -->
+    <!-- 화면의 주요 동작 하나(저장, 추가). 네온 블루 바탕 -->
+    <style name="Widget.SemoR.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Label</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Control</item>
+    </style>
+
+    <!-- 주요 동작 옆의 다른 동작(취소) -->
+    <style name="Widget.SemoR.Button.Secondary" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Label</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Control</item>
+    </style>
+
+    <!-- 줄 안에 놓이는 작은 버튼. 보이는 높이는 36dp, 눌리는 높이는 48dp다 -->
+    <style name="Widget.SemoR.Button.Small">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">6dp</item>
+        <item name="android:insetBottom">6dp</item>
+        <item name="android:paddingLeft">@dimen/space_l</item>
+        <item name="android:paddingRight">@dimen/space_l</item>
+        <item name="iconPadding">@dimen/space_xs</item>
+    </style>
+
+    <style name="Widget.SemoR.Button.Small.Secondary" parent="Widget.SemoR.Button.Secondary">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">6dp</item>
+        <item name="android:insetBottom">6dp</item>
+        <item name="android:paddingLeft">@dimen/space_l</item>
+        <item name="android:paddingRight">@dimen/space_l</item>
+        <item name="iconPadding">@dimen/space_xs</item>
+    </style>
+
+    <!-- 바탕 없는 글자 버튼. 카드 제목 옆의 보조 동작 -->
+    <style name="Widget.SemoR.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">@dimen/space_s</item>
+        <item name="android:paddingRight">@dimen/space_s</item>
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Label</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Control</item>
+    </style>
+
+    <!-- 아이콘만 있는 버튼(편집, 삭제). contentDescription을 꼭 적는다 -->
+    <style name="Widget.SemoR.Button.Icon" parent="Widget.Material3.Button.IconButton">
+        <item name="iconTint">@color/text_secondary</item>
+    </style>
+
+    <style name="Widget.SemoR.FloatingActionButton" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">@color/neon_blue</item>
+        <item name="tint">@color/on_neon_blue</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Card</item>
+    </style>
+
+    <!-- ===== 고르고 조절하는 것: 켜지면 네온 블루, 꺼지면 회색 ===== -->
+    <style name="Widget.SemoR.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/switch_thumb</item>
+        <item name="trackTint">@color/switch_track</item>
+        <item name="trackDecorationTint">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.SemoR.Slider" parent="Widget.Material3.Slider">
+        <item name="trackHeight">6dp</item>
+        <item name="thumbRadius">11dp</item>
+        <item name="thumbElevation">0dp</item>
+        <item name="thumbColor">@color/neon_blue</item>
+        <item name="trackColorActive">@color/neon_blue</item>
+        <item name="trackColorInactive">@color/deep_gray_container</item>
+        <item name="haloColor">@color/neon_blue_container</item>
+        <item name="labelBehavior">gone</item>
+        <item name="tickVisible">false</item>
+    </style>
+
+    <!-- 여럿 가운데 고르는 칩(요일, 반복 횟수). 한 줄의 칩은 layout_weight로 폭을 똑같이 나눈다 -->
+    <style name="Widget.SemoR.Chip.Choice" parent="Widget.Material3.Chip.Filter">
+        <item name="checkedIconVisible">false</item>
+        <item name="chipBackgroundColor">@color/choice_background</item>
+        <item name="android:textColor">@color/choice_text</item>
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Label</item>
+        <item name="android:textAlignment">center</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipMinHeight">@dimen/chip_height</item>
+        <!-- 켜 두면 48dp보다 좁은 칩의 바탕을 그만큼 안쪽으로 줄여 그려, 요일 일곱 개가 글자보다 가늘어진다 -->
+        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Control</item>
+        <item name="chipStartPadding">0dp</item>
+        <item name="chipEndPadding">0dp</item>
+        <item name="textStartPadding">0dp</item>
+        <item name="textEndPadding">0dp</item>
+    </style>
+
+    <!--
+        입력 칸: 화면 바탕 위에 카드처럼 놓는다. 초점은 이름표와 커서가 네온 블루로 바뀌어 드러난다.
+        카드 안에 두면 면의 색이 같아 칸이 보이지 않으므로 테마의 기본값으로 걸지 않고 style로 적어 쓴다
+    -->
+    <style name="Widget.SemoR.TextInput" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">@color/md_theme_surface</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Card</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="hintTextAppearance">@style/TextAppearance.SemoR.Caption</item>
+    </style>
+
+    <!-- ===== 화면 틀 ===== -->
+    <style name="Widget.SemoR.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@color/md_theme_background</item>
+        <item name="titleTextAppearance">@style/TextAppearance.SemoR.Heading</item>
+        <item name="navigationIconTint">@color/md_theme_onSurface</item>
+    </style>
+
+    <style name="Widget.SemoR.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/md_theme_background</item>
+        <item name="android:minHeight">@dimen/bottom_bar_height</item>
+        <item name="elevation">0dp</item>
+        <item name="itemPaddingTop">@dimen/space_s</item>
+        <item name="itemPaddingBottom">@dimen/space_s</item>
+        <item name="itemIconTint">@color/bottom_nav_item_color</item>
+        <item name="itemTextColor">@color/bottom_nav_item_color</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.SemoR.Caption.Selected</item>
+        <item name="itemTextAppearanceActiveBoldEnabled">false</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.SemoR.Caption</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.SemoR.BottomNavigation.Indicator</item>
+    </style>
+
+    <style name="Widget.SemoR.BottomNavigation.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">52dp</item>
+        <item name="android:height">28dp</item>
+        <item name="android:color">@color/neon_blue_container</item>
+    </style>
+
+    <!-- 화면과 아래 버튼 줄을 나누는 가는 선 -->
+    <style name="Widget.SemoR.Divider" parent="Widget.Material3.MaterialDivider">
+        <item name="dividerColor">@color/md_theme_outlineVariant</item>
+    </style>
+
+    <!-- ===== 대화상자 ===== -->
+    <!-- MaterialAlertDialogBuilder가 테마에서 스스로 읽는다 -->
+    <style name="ThemeOverlay.SemoR.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.SemoR.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Widget.SemoR.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Widget.SemoR.Dialog.Body</item>
+        <item name="android:checkedTextViewStyle">@style/Widget.SemoR.Dialog.Choice</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+    </style>
+
+    <!-- 되돌릴 수 없는 일의 확인 창: MaterialAlertDialogBuilder의 두 번째 인자로 준다 -->
+    <style name="ThemeOverlay.SemoR.Dialog.Destructive">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button.Destructive</item>
+    </style>
+
+    <!-- AlertDialog.Builder로 만든 창도 같은 면과 모서리로 그린다 -->
+    <style name="ThemeOverlay.SemoR.Dialog.Plain" parent="ThemeOverlay.Material3.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:fontFamily">@font/pretendard</item>
+        <item name="fontFamily">@font/pretendard</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+    </style>
+
+    <style name="Widget.SemoR.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Heading</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="Widget.SemoR.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Body</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- 하나를 고르는 창의 항목(알람음 선택) -->
+    <style name="Widget.SemoR.Dialog.Choice" parent="Widget.Material3.CheckedTextView">
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Body</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="Widget.SemoR.Dialog.Button" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textAppearance">@style/TextAppearance.SemoR.Label</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Control</item>
+    </style>
+
+    <style name="Widget.SemoR.Dialog.Button.Quiet">
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="Widget.SemoR.Dialog.Button.Destructive">
+        <item name="android:textColor">@color/md_theme_error</item>
+    </style>
+
+    <!-- ===== 시각을 고르는 휠: NumberPicker를 담은 뷰의 android:theme으로 준다 ===== -->
+    <!-- NumberPicker는 글자 모양을 테마에서만 받는다. 기본 밑줄을 지우고, 고른 줄은 휠 뒤에 bg_wheel_selection을 깔아 보인다 -->
+    <style name="ThemeOverlay.SemoR.TimeWheel" parent="">
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="fontFamily">@font/pretendard_semibold</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:colorControlNormal">@android:color/transparent</item>
+    </style>
+
+    <!-- ===== 아직 새 스타일을 입히지 않은 화면이 쓰는 이름 ===== -->
+    <style name="SemoRSwitchStyle" parent="Widget.SemoR.Switch" />
+
+    <style name="Material3NumberPickerTheme" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:fontFamily">@font/pretendard_medium</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:colorControlNormal">@color/md_theme_outline</item>
+    </style>
+</resources>

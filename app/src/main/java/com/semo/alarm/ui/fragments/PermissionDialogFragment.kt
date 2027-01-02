@@ -67,7 +67,7 @@ class PermissionDialogFragment : DialogFragment() {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val builder = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_SemoR_PermissionDialog)
+        val builder = MaterialAlertDialogBuilder(requireContext())
         val inflater = LayoutInflater.from(builder.context)
         val content = DialogPermissionsBinding.inflate(inflater)
 

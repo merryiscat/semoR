@@ -209,6 +209,11 @@ merryiscat20@gmail.com 으로 메일 보내주세요.
 
             각 라이브러리는 해당 라이선스를 따릅니다.
             자세한 내용은 Apache License 2.0을 확인하세요.
+
+            글꼴은 Pretendard를 사용합니다:
+
+            • Copyright (c) 2021, Kil Hyung-jin
+            • SIL Open Font License 1.1
         """.trimIndent()
 
         AlertDialog.Builder(requireContext())

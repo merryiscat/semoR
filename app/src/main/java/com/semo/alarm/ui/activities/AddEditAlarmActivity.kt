@@ -9,17 +9,17 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.semo.alarm.R
 import com.semo.alarm.data.entities.Alarm
 import com.semo.alarm.databinding.ActivityAddEditAlarmBinding
 import com.semo.alarm.ui.viewmodels.AlarmViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class AddEditAlarmActivity : AppCompatActivity() {
@@ -53,7 +53,7 @@ class AddEditAlarmActivity : AppCompatActivity() {
         
         binding = ActivityAddEditAlarmBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        fitContentInsideSystemBars(topBarColor = R.color.md_theme_surfaceContainerLow)
+        fitContentInsideSystemBars()
         
         setupToolbar()
         setupViews()
@@ -84,9 +84,6 @@ class AddEditAlarmActivity : AppCompatActivity() {
         // 반복 옵션 설정
         setupRepeatOptions()
         
-        // 초기 Chip 색상 설정
-        initializeChipColors()
-        
         // 전체 선택/해제 버튼
         binding.btnSelectAll.setOnClickListener {
             selectAllDays()
@@ -105,7 +102,7 @@ class AddEditAlarmActivity : AppCompatActivity() {
         binding.amPmPicker.apply {
             minValue = 0
             maxValue = 1
-            displayedValues = arrayOf("AM", "PM")
+            displayedValues = arrayOf("오전", "오후")
             wrapSelectorWheel = false
         }
         
@@ -189,10 +186,10 @@ class AddEditAlarmActivity : AppCompatActivity() {
         if (alarm != null && alarmId != -1) {
             isEditMode = true
             currentAlarm = alarm
-            binding.toolbar.title = getString(R.string.btn_edit)
+            binding.toolbar.title = getString(R.string.alarm_edit_title)
             populateFields(alarm)
         } else {
-            binding.toolbar.title = getString(R.string.btn_add)
+            binding.toolbar.title = getString(R.string.alarm_add)
             // 새 알람일 때 기본 이름 설정
             setDefaultAlarmName()
         }
@@ -203,90 +200,46 @@ class AddEditAlarmActivity : AppCompatActivity() {
         repeatChips.forEach { chip ->
             chip.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
-                    // 다른 반복 옵션들은 해제 및 색상 변경
-                    repeatChips.filter { it != chip }.forEach { otherChip ->
-                        otherChip.isChecked = false
-                        updateChipAppearance(otherChip, false)
-                    }
+                    repeatChips.filter { it != chip }.forEach { it.isChecked = false }
                     
-                    // 선택된 옵션의 색상 변경
-                    updateChipAppearance(chip, true)
-                    
-                    // 반복 옵션에 따라 요일 선택 처리
-                    when (chip.id) {
-                        binding.chipOnce.id -> {
-                            // 한 번만 선택 시 모든 요일 해제 및 색상 변경
-                            dayChips.values.forEach { dayChip ->
-                                dayChip.isChecked = false
-                                updateChipAppearance(dayChip, false)
-                            }
-                        }
-                        binding.chipTwice.id, binding.chipThrice.id -> {
-                            // 2회, 3회 반복 선택 시 요일은 그대로 둠
-                        }
+                    // 2회, 3회 반복은 요일을 그대로 둔다
+                    if (chip == binding.chipOnce) {
+                        dayChips.values.forEach { it.isChecked = false }
                     }
+                } else {
+                    selectOnceIfNothingSelected()
                 }
             }
         }
         
-        // 요일 선택 시 한 번만 옵션 해제 및 색상 변경
+        // 요일을 고르면 한 번만 옵션을 해제한다
         dayChips.values.forEach { chip ->
             chip.setOnCheckedChangeListener { _, isChecked ->
-                updateChipAppearance(chip, isChecked)
-                
                 if (isChecked) {
                     binding.chipOnce.isChecked = false
-                    updateChipAppearance(binding.chipOnce, false)
                 }
                 // 모든 요일이 해제되면 한 번만 자동 선택
                 if (dayChips.values.none { it.isChecked }) {
                     binding.chipOnce.isChecked = true
-                    updateChipAppearance(binding.chipOnce, true)
                 }
             }
         }
     }
     
-    private fun initializeChipColors() {
-        // 모든 요일 Chip을 초기 상태(비선택)로 설정
-        dayChips.values.forEach { chip ->
-            updateChipAppearance(chip, chip.isChecked)
-        }
-        
-        // 반복 옵션 Chip들도 초기화 (한 번만이 기본 선택)
-        repeatChips.forEach { chip ->
-            updateChipAppearance(chip, chip.isChecked)
+    /** 아무것도 고르지 않은 알람은 한 번만 울리는 알람으로 저장된다. 화면에도 그렇게 보인다. */
+    private fun selectOnceIfNothingSelected() {
+        if (repeatChips.none { it.isChecked } && dayChips.values.none { it.isChecked }) {
+            binding.chipOnce.isChecked = true
         }
     }
     
     private fun selectAllDays() {
-        binding.chipOnce.isChecked = false
-        updateChipAppearance(binding.chipOnce, false)
-        dayChips.values.forEach { chip ->
-            chip.isChecked = true
-            updateChipAppearance(chip, true)
-        }
+        dayChips.values.forEach { it.isChecked = true }
     }
     
     private fun deselectAllDays() {
-        dayChips.values.forEach { chip ->
-            chip.isChecked = false
-            updateChipAppearance(chip, false)
-        }
+        dayChips.values.forEach { it.isChecked = false }
         binding.chipOnce.isChecked = true
-        updateChipAppearance(binding.chipOnce, true)
-    }
-    
-    private fun updateChipAppearance(chip: Chip, isSelected: Boolean) {
-        if (isSelected) {
-            // 선택된 상태: 네온 블루 배경, 검은색 텍스트
-            chip.chipBackgroundColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.day_chip_on_bg))
-            chip.setTextColor(ContextCompat.getColor(this, R.color.day_chip_on_text))
-        } else {
-            // 선택되지 않은 상태: 회색 배경, 흰색 텍스트
-            chip.chipBackgroundColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.day_chip_off_bg))
-            chip.setTextColor(ContextCompat.getColor(this, R.color.day_chip_off_text))
-        }
     }
     
     private fun setDefaultAlarmName() {
@@ -315,120 +268,62 @@ class AddEditAlarmActivity : AppCompatActivity() {
         
         // 반복 설정 복원
         when (alarm.days) {
-            "once" -> {
-                binding.chipOnce.isChecked = true
-                updateChipAppearance(binding.chipOnce, true)
-                binding.chipTwice.isChecked = false
-                updateChipAppearance(binding.chipTwice, false)
-                binding.chipThrice.isChecked = false
-                updateChipAppearance(binding.chipThrice, false)
-                dayChips.values.forEach { chip ->
-                    chip.isChecked = false
-                    updateChipAppearance(chip, false)
-                }
-            }
-            "twice" -> {
-                binding.chipOnce.isChecked = false
-                updateChipAppearance(binding.chipOnce, false)
-                binding.chipTwice.isChecked = true
-                updateChipAppearance(binding.chipTwice, true)
-                binding.chipThrice.isChecked = false
-                updateChipAppearance(binding.chipThrice, false)
-            }
-            "thrice" -> {
-                binding.chipOnce.isChecked = false
-                updateChipAppearance(binding.chipOnce, false)
-                binding.chipTwice.isChecked = false
-                updateChipAppearance(binding.chipTwice, false)
-                binding.chipThrice.isChecked = true
-                updateChipAppearance(binding.chipThrice, true)
-            }
+            "once" -> binding.chipOnce.isChecked = true
+            "twice" -> binding.chipTwice.isChecked = true
+            "thrice" -> binding.chipThrice.isChecked = true
             else -> {
                 // 요일별 반복
-                binding.chipOnce.isChecked = false
-                updateChipAppearance(binding.chipOnce, false)
-                binding.chipTwice.isChecked = false
-                updateChipAppearance(binding.chipTwice, false)
-                binding.chipThrice.isChecked = false
-                updateChipAppearance(binding.chipThrice, false)
-                
                 val selectedDays = alarm.getDaysAsList()
-                dayChips.forEach { (day, chip) ->
-                    val isSelected = selectedDays.contains(day)
-                    chip.isChecked = isSelected
-                    updateChipAppearance(chip, isSelected)
-                }
+                dayChips.forEach { (day, chip) -> chip.isChecked = selectedDays.contains(day) }
             }
         }
         
-        // 소리 & 진동 설정 복원
-        val volumeProgress = (alarm.volume * 100).toInt()
-        binding.seekBarVolume.progress = volumeProgress
-        binding.textViewVolumePercent.text = "${volumeProgress}%"
+        // 소리 & 진동 설정 복원. 슬라이더는 범위를 벗어난 값이나 1% 단위가 아닌 값을 받으면 예외를 낸다
+        binding.sliderVolume.value = (alarm.volume * 100).roundToInt().coerceIn(0, 100).toFloat()
         
         binding.buttonSelectSound.text = if (alarm.soundUri.isEmpty()) "기본 알람음" else alarm.soundUri
         binding.switchVibrationMode.isChecked = alarm.silentMode
-        
-        // SeekBar 색상 초기 설정
-        updateSeekBarColors(volumeProgress)
-        
-        // 소리 컨트롤 항상 활성화 (진동과 독립적)
-        updateSoundControlsEnabled(true)
     }
     
+    private val volumePercent: Int
+        get() = binding.sliderVolume.value.roundToInt()
+    
     private fun setupSoundAndVibrationSettings() {
-        // 초기 SeekBar 색상 설정 (기본값 70%)
-        updateSeekBarColors(binding.seekBarVolume.progress)
-        
-        // 볼륨 테스트 버튼 설정
         setupVolumeTestButton()
         
-        // 볼륨 SeekBar 설정 - 볼륨 기반 진동 모드 자동 전환
-        binding.seekBarVolume.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                binding.textViewVolumePercent.text = "${progress}%"
-                
-                // SeekBar 색상 업데이트
-                updateSeekBarColors(progress)
-                
-                if (fromUser) {
-                    // 볼륨이 0%가 되면 자동으로 진동 모드 활성화
-                    if (progress == 0) {
-                        binding.switchVibrationMode.isChecked = true
-                    }
-                    // 소리 컨트롤은 항상 활성화 상태 유지
-                    updateSoundControlsEnabled(true)
-                }
-            }
+        binding.sliderVolume.setLabelFormatter { getString(R.string.alarm_volume_percent, it.roundToInt()) }
+        binding.sliderVolume.addOnChangeListener { _, _, fromUser ->
+            showVolume()
             
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
-        })
+            // 볼륨이 0%가 되면 자동으로 진동 모드 활성화
+            if (fromUser && volumePercent == 0) {
+                binding.switchVibrationMode.isChecked = true
+            }
+        }
+        showVolume()
         
         // 알람음 선택 버튼
         binding.buttonSelectSound.setOnClickListener {
             showSoundSelectionDialog()
         }
-        
-        // 진동 모드 스위치 - 진동과 소리 독립적 제어
-        binding.switchVibrationMode.setOnCheckedChangeListener { _, isChecked ->
-            // 진동 스위치는 단순히 진동만 제어 (소리에 영향 주지 않음)
-            // 소리 컨트롤은 항상 활성화 상태 유지
-            updateSoundControlsEnabled(true)
-        }
     }
     
-    private fun updateSoundControlsEnabled(enabled: Boolean) {
-        // 모든 소리 관련 컨트롤 항상 활성화 (진동과 독립적)
-        binding.buttonSelectSound.isEnabled = true
-        binding.seekBarVolume.isEnabled = true
-        binding.textViewVolumePercent.alpha = 1.0f
-        binding.buttonTestVolume.isEnabled = true
+    /** 0%는 소리 없이 진동만 하는 꺼진 상태라 손잡이도 회색이다. */
+    private fun showVolume() {
+        val isSilent = volumePercent == 0
+        binding.textViewVolumePercent.text = if (isSilent) {
+            getString(R.string.alarm_volume_vibrate_only)
+        } else {
+            getString(R.string.alarm_volume_percent, volumePercent)
+        }
+        binding.sliderVolume.thumbTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (isSilent) R.color.deep_gray else R.color.neon_blue)
+        )
     }
     
     private fun setupVolumeTestButton() {
         binding.buttonTestVolume.setOnClickListener {
-            val currentVolume = binding.seekBarVolume.progress / 100.0f
+            val currentVolume = volumePercent / 100.0f
             val currentSoundUri = if (binding.buttonSelectSound.text == "기본 알람음") "" else binding.buttonSelectSound.text.toString()
             
             Log.d("VolumeTest", "Testing volume: $currentVolume")
@@ -500,27 +395,15 @@ class AddEditAlarmActivity : AppCompatActivity() {
         }
     }
     
-    private fun updateSeekBarColors(progress: Int) {
-        val isVibrationMode = progress == 0
-        
-        if (isVibrationMode) {
-            // 진동 모드 (0%): 딥 그레이 색상
-            binding.seekBarVolume.thumb = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.seekbar_thumb_gray)
-            binding.seekBarVolume.progressDrawable = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.seekbar_layer_gray)
-        } else {
-            // 소리 모드 (1% 이상): 네온 블루 색상
-            binding.seekBarVolume.thumb = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.seekbar_thumb_neon)
-            binding.seekBarVolume.progressDrawable = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.seekbar_layer_neon)
-        }
-    }
-    
     private fun showSoundSelectionDialog() {
         val soundOptions = arrayOf("기본 알람음", "벨소리 1", "벨소리 2", "자연 소리", "음악 파일에서 선택")
+        val selected = soundOptions.indexOf(binding.buttonSelectSound.text.toString())
         
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("알람음 선택")
-            .setItems(soundOptions) { _, which ->
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.alarm_sound_choice)
+            .setSingleChoiceItems(soundOptions, selected) { dialog, which ->
                 binding.buttonSelectSound.text = soundOptions[which]
+                dialog.dismiss()
             }
             .show()
     }
@@ -550,7 +433,7 @@ class AddEditAlarmActivity : AppCompatActivity() {
         }
         
         // 소리 & 진동 설정값 가져오기
-        val volume = binding.seekBarVolume.progress / 100.0f
+        val volume = volumePercent / 100.0f
         val soundUri = if (binding.buttonSelectSound.text == "기본 알람음") "" else binding.buttonSelectSound.text.toString()
         val vibrationEnabled = binding.switchVibrationMode.isChecked || volume == 0.0f // 진동 스위치 ON이거나 볼륨이 0%면 진동 활성화
         val silentMode = binding.switchVibrationMode.isChecked
