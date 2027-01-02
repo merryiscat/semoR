@@ -96,7 +96,8 @@ gradlew.bat assembleDebug
 - 360×800dp(1080×2400px), 한국어, 어두운 테마, Android 16(API 36)으로 그린다. 크기와 언어는 `ScreenshotTest.kt`의 `@Config`에 있다.
 - 처음 한 번은 Robolectric이 Android 16 런타임(약 213MB)을 `~/.m2`에 내려받는다.
 - `testDebugUnitTest`에서는 돌지 않는다.
-- 기기와 다른 점: 상태 바의 시계·아이콘과 키보드는 그려지지 않는다. 글꼴은 Robolectric에 든 것이라 제조사 글꼴과 다르다.
+- 기기와 다른 점: 상태 바의 시계·아이콘과 키보드는 그려지지 않는다. 글꼴은 앱에 든 Pretendard로, 이모지는
+  Robolectric에 든 것으로 그려진다.
 
 ### 화면 더하기
 
@@ -114,7 +115,8 @@ fun alarmTabOne() {
 ```
 
 - 아래쪽을 그리려면 `capture()` 앞에서 `scrollTo(R.id.…)`를 부른다.
-- 앱은 권한을 모두 받은 상태로 열린다. 권한을 묻는 화면은 클래스에서 `permissionsGranted`를 `false`로 재정의한다.
+- 앱은 권한을 모두 받은 상태로 열린다. 권한을 묻는 화면은 클래스에서 `permissionsGranted`를 `false`로 재정의한다
+  (`PermissionScreenshots.kt`).
 
 ## Android Studio
 
@@ -141,6 +143,11 @@ fun alarmTabOne() {
 - 키 저장소를 잃으면 같은 앱으로 업데이트를 낼 수 없으므로 저장소 밖에 따로 보관한다.
 - 코드 축소(`minifyEnabled`)는 꺼져 있다.
 
+## 글꼴과 라이선스
+
+글꼴 파일은 `app/src/main/res/font`에 있다. `licenses/`의 원문은 `app/build.gradle`이 APK의 `assets`에 함께 넣는다. 글꼴을
+바꾸거나 더하면 원문도 `licenses/`에 두고 설정 탭의 라이선스 창(`SettingsFragment.kt`)에 적는다.
+
 ## Room 스키마
 
 DB 버전을 올리면 빌드가 `app/schemas/com.semo.alarm.data.database.AlarmDatabase/<버전>.json`을 만든다. 마이그레이션과 함께
@@ -148,7 +155,8 @@ DB 버전을 올리면 빌드가 `app/schemas/com.semo.alarm.data.database.Alarm
 
 ## lint
 
-`./gradlew lintDebug`는 지금 실패한다(오류 5, 경고 377). 그래서 lint를 포함하는 `./gradlew build`와 `./gradlew check`도 실패한다.
+`./gradlew lintDebug`는 지금 실패한다(오류 5, 경고 377 — 글꼴과 공통 스타일을 넣기 전에 센 수). 그래서 lint를
+포함하는 `./gradlew build`와 `./gradlew check`도 실패한다.
 APK가 필요하면 `assembleDebug`나 `assembleRelease`를 쓴다. 오류 목록은 [bug-reports.md](./bug-reports.md)에 있다.
 
 ## 설치한 뒤 필요한 권한
