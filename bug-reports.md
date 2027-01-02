@@ -23,7 +23,7 @@
 #### 관련 파일
 - `data/repositories/ReportRepository.kt:54`, `data/dao/AlarmHistoryDao.kt:23`
 - `services/AlarmRingService.kt:365` (해제), `:389` (스누즈)
-- `ui/fragments/DailyReportFragment.kt:131`
+- `ui/fragments/DailyReportFragment.kt:159`
 
 ---
 
@@ -181,7 +181,7 @@
 | 22 | 타이머 표시가 1초 앞서고, 마지막 1초는 멈춘 것처럼 전체 시간이 보인다. 그 1초에 일시정지하면 남은 시간이 0으로 저장돼 처음부터 다시 돈다 | `services/TimerForegroundService.kt:765`, `:817`, `ui/adapters/TimerItemBinding.kt:22-23` |
 | 23 | 카테고리 저장은 DB 결과를 기다리지 않고 "저장되었습니다"를 띄우고 닫는다. 실패해도 알 수 없다 | `ui/activities/AddEditCategoryActivity.kt:83-96` |
 | 24 | 수면 로그가 세션마다 30초 주기 작업을 새로 걸고 취소하지 않아, 프로세스가 사는 동안 쌓인다 | `utils/SleepEventLogger.kt:72-74` |
-| 25 | 일반 리포트의 날짜 하한이 오늘이 아니라 고른 날짜에서 31일 전이라, 고를 때마다 뒤로 밀린다 | `ui/fragments/DailyReportFragment.kt:101-122` |
+| 25 | 일반 리포트의 날짜 하한이 오늘이 아니라 고른 날짜에서 31일 전이라, 고를 때마다 뒤로 밀린다 | `ui/fragments/DailyReportFragment.kt:110-133` |
 | 26 | 쓰지 않는 권한을 선언한다: `RECORD_AUDIO`, 저장소 읽기·쓰기, `READ_MEDIA_AUDIO`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `app/src/main/AndroidManifest.xml:21-29` |
 | 28 | 수면 시작 때 배터리 최적화를 "설정에서 변경할 수 있습니다"라고 안내하지만 앱 설정 화면에 그 항목이 없다 | `ui/viewmodels/SleepViewModel.kt:246` |
 | 29 | 백업 규칙이 비어 있는데 `allowBackup`이 켜져 있다 | `app/src/main/AndroidManifest.xml:33-35`, `app/src/main/res/xml/` |
@@ -341,7 +341,7 @@
 - [ ] 타이머 줄의 시작·일시정지·리셋·편집 버튼이 저마다 제 일을 하고, 카드 누르기·길게 누르기와 겹쳐 두 번 동작하지 않는지
 - [ ] 타이머 편집의 휠과 "+1분" 같은 버튼이 시간을 맞게 바꾸고, 저장한 타이머를 열면 고른 알람음 이름이 나오는지
 - [ ] 수면 탭의 "취침 시작"과 "기상" 가운데 누를 수 있는 쪽만 네온 블루이고, 수면 중에 경과 시간이 늘어나는지
-- [ ] 리포트의 날짜 창이 앱의 다른 창과 같은 바탕과 모서리로 나오는지 (Android 버전마다 시스템이 그린다)
+- [ ] 리포트의 날짜 창에서 고른 날짜가 카드에 그대로 나오는지, 창을 띄운 채 화면을 돌린 뒤 골라도 반영되는지
 - [ ] 메리가 나타나고 움직이는 동안 둘레에 네모난 테두리가 보이지 않는지
 - [ ] 글자 크기를 가장 크게 했을 때 울림 화면의 시각과 버튼, 1시간이 넘는 타이머의 시각이 잘리지 않는지
 

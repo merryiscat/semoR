@@ -75,7 +75,8 @@
 
 - 대화상자는 `MaterialAlertDialogBuilder`로 만든다. 되돌릴 수 없는 일을 묻는 창은 두 번째 인자로
   `R.style.ThemeOverlay_SemoR_Dialog_Destructive`를 준다(버튼이 빨강)
-- `DatePickerDialog`는 테마의 `android:datePickerDialogTheme`으로 같은 모습이 된다
+- 날짜는 `MaterialDatePicker`로 고른다. 모습은 테마의 `materialCalendarTheme`에서 온다. `DatePickerDialog`는 달력을 시스템 글꼴로
+  그리므로 쓰지 않는다
 - 빈 상태는 회색 아이콘, 사실 한 마디, 추가 버튼이 있으면 그 버튼 하나다. 그때 떠 있는 추가 버튼은 숨긴다
 
 ## 🔍 수면 이벤트 로그 시스템
