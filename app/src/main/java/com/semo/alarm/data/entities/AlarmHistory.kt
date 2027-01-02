@@ -58,11 +58,11 @@ data class AlarmHistory(
     /**
      * 알람 상태
      */
-    enum class AlarmStatus(val displayName: String, val colorResId: String) {
-        COMPLETED("완료", "#22C55E"),      // 녹색
-        SNOOZED("스누즈", "#F59E0B"),      // 노란색  
-        IGNORED("무시", "#EF4444"),        // 빨간색
-        RUNNING("실행중", "#3B82F6")       // 파란색
+    enum class AlarmStatus(val displayName: String) {
+        COMPLETED("완료"),
+        SNOOZED("스누즈"),
+        IGNORED("무시"),
+        RUNNING("실행 중")
     }
     
     /**

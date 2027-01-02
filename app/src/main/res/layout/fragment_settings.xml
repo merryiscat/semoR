@@ -4,85 +4,64 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
+    android:scrollbars="none"
     tools:context=".ui.fragments.SettingsFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_l">
 
-        <!-- 제목 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="설정"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_onBackground"
-            android:layout_marginBottom="16dp"
-            style="@style/TextAppearance.Material3.HeadlineSmall" />
+            android:layout_marginBottom="@dimen/space_l"
+            android:text="@string/settings_title"
+            android:textAppearance="@style/TextAppearance.SemoR.Title" />
 
-        <!-- 권한 카드 -->
+        <!-- 권한 창 바로가기와 지금 상태. 물을 권한이 없는 Android 버전에는 없다 -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardPermissions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            android:layout_marginBottom="@dimen/space_m">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="권한"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="16dp"
-                    style="@style/TextAppearance.Material3.TitleMedium" />
-
-                <!-- 권한 창 바로가기와 지금 상태 -->
                 <LinearLayout
                     android:id="@+id/layoutPermissions"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="8dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:layout_marginBottom="8dp">
+                    style="@style/Widget.SemoR.Row">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_m"
                         android:layout_weight="1"
                         android:text="@string/permission_settings"
-                        android:textSize="16sp"
-                        style="@style/TextAppearance.Material3.BodyMedium" />
+                        android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
                     <TextView
                         android:id="@+id/textPermissionStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textSize="14sp"
+                        android:textAppearance="@style/TextAppearance.SemoR.Secondary"
                         tools:text="@string/permission_granted"
-                        tools:textColor="@color/green"
-                        android:layout_marginEnd="8dp"
-                        style="@style/TextAppearance.Material3.BodySmall" />
+                        tools:textColor="@color/green" />
 
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right_24"
-                        app:tint="#6B7280" />
+                        app:tint="@color/deep_gray" />
 
                 </LinearLayout>
 
@@ -90,126 +69,91 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-
-        <!-- 정보 카드 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="정보"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="16dp"
-                    style="@style/TextAppearance.Material3.TitleMedium" />
-
-                <!-- 앱 정보 -->
                 <LinearLayout
                     android:id="@+id/layoutAppInfo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="8dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:layout_marginBottom="8dp">
+                    style="@style/Widget.SemoR.Row">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_m"
                         android:layout_weight="1"
-                        android:text="앱 정보"
-                        android:textSize="16sp"
-                        style="@style/TextAppearance.Material3.BodyMedium" />
+                        android:text="@string/app_info"
+                        android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
                     <TextView
                         android:id="@+id/textAppVersion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ver.0.90"
-                        android:textSize="14sp"
-                        android:textColor="#00D4FF"
-                        android:layout_marginEnd="8dp"
-                        style="@style/TextAppearance.Material3.BodySmall" />
+                        android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                        tools:text="beta 1.0" />
 
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right_24"
-                        app:tint="#6B7280" />
+                        app:tint="@color/deep_gray" />
 
                 </LinearLayout>
 
-                <!-- 개발자 정보 -->
                 <LinearLayout
                     android:id="@+id/layoutDeveloper"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="8dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:layout_marginBottom="8dp">
+                    style="@style/Widget.SemoR.Row">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_m"
                         android:layout_weight="1"
-                        android:text="개발자"
-                        android:textSize="16sp"
-                        style="@style/TextAppearance.Material3.BodyMedium" />
+                        android:text="@string/developer"
+                        android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="MerryisCat"
-                        android:textSize="14sp"
-                        android:textColor="#6B7280"
-                        android:layout_marginEnd="8dp"
-                        style="@style/TextAppearance.Material3.BodySmall" />
+                        android:textAppearance="@style/TextAppearance.SemoR.Secondary" />
 
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right_24"
-                        app:tint="#6B7280" />
+                        app:tint="@color/deep_gray" />
 
                 </LinearLayout>
 
-                <!-- 라이선스 -->
                 <LinearLayout
                     android:id="@+id/layoutLicense"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="8dp"
-                    android:background="?attr/selectableItemBackground">
+                    style="@style/Widget.SemoR.Row">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_m"
                         android:layout_weight="1"
-                        android:text="오픈소스 라이선스"
-                        android:textSize="16sp"
-                        style="@style/TextAppearance.Material3.BodyMedium" />
+                        android:text="@string/open_source_license"
+                        android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right_24"
-                        app:tint="#6B7280" />
+                        app:tint="@color/deep_gray" />
 
                 </LinearLayout>
 

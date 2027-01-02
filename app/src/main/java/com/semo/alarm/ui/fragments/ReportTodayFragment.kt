@@ -5,8 +5,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import com.semo.alarm.R
 import com.semo.alarm.data.repositories.TodayReport
 import com.semo.alarm.databinding.FragmentReportTodayBinding
 import com.semo.alarm.ui.viewmodels.ReportViewModel
@@ -45,25 +47,40 @@ class ReportTodayFragment : Fragment() {
     }
     
     private fun updateUI(report: TodayReport) {
+        val suggestion = report.averageDailySleepMinutes
+            ?.takeIf { it < ENOUGH_SLEEP_MINUTES }
+            ?.let { "평균 수면 시간이 부족합니다. 30분 일찍 잠자리에 들어보세요." }
+        val hasRecord = report.sleep != null || report.alarmDismissalSeconds != null
+        
         with(binding) {
-            textTodaySleep.text = report.sleep?.let { formatMinutes(it.durationMinutes) } ?: NO_RECORD
+            cardTodaySleep.isVisible = report.sleep != null
+            textTodaySleep.text = report.sleep?.let { formatMinutes(it.durationMinutes) }
             setStatus(textTodaySleepStatus, report.sleep?.qualityScore?.let { sleepQualityText(it) })
             
-            textTodayAlarm.text = report.alarmDismissalSeconds?.let { "${it / 60}분 ${it % 60}초" } ?: NO_RECORD
+            cardTodayAlarm.isVisible = report.alarmDismissalSeconds != null
+            textTodayAlarm.text = report.alarmDismissalSeconds?.let { "${it / 60}분 ${it % 60}초" }
             setStatus(textTodayAlarmStatus, report.alarmDismissalSeconds?.let { if (it <= 120) "빠름" else "보통" })
             
-            val averageSleep = report.averageDailySleepMinutes
-            textSuggestion.text = when {
-                averageSleep == null -> NO_RECORD
-                averageSleep < ENOUGH_SLEEP_MINUTES -> "평균 수면 시간이 부족합니다. 30분 일찍 잠자리에 들어보세요."
-                else -> "제안 없음"
-            }
+            cardSuggestion.isVisible = suggestion != null
+            textSuggestion.text = suggestion
+            
+            // 타이머와 두 점수는 계산할 기록이 쌓이는 곳이 아직 없다
+            textNoRecordNames.text = listOfNotNull(
+                R.string.report_sleep.takeIf { report.sleep == null },
+                R.string.report_alarm.takeIf { report.alarmDismissalSeconds == null },
+                R.string.report_timer,
+                R.string.report_productivity,
+                R.string.report_lifestyle
+            ).joinToString { getString(it) }
+            
+            scrollToday.isVisible = hasRecord || suggestion != null
+            layoutTodayEmpty.isVisible = !scrollToday.isVisible
         }
     }
     
     private fun setStatus(view: TextView, status: String?) {
         view.text = status
-        view.visibility = if (status == null) View.GONE else View.VISIBLE
+        view.isVisible = status != null
     }
     
     private fun formatMinutes(totalMinutes: Int): String {
@@ -86,32 +103,9 @@ class ReportTodayFragment : Fragment() {
     }
     
     companion object {
-        private const val NO_RECORD = "기록 없음"
         private const val ENOUGH_SLEEP_MINUTES = 420 // 7시간
     }
 }
 
-// Placeholder fragments for other tabs (to be implemented later)
-class ReportWeeklyFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(android.R.layout.simple_list_item_1, container, false).apply {
-            findViewById<android.widget.TextView>(android.R.id.text1).text = "주간 리포트\n\n구현 예정..."
-        }
-    }
-}
-
-class ReportFourWeekFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(android.R.layout.simple_list_item_1, container, false).apply {
-            findViewById<android.widget.TextView>(android.R.id.text1).text = "4주간 리포트\n\n• 4주 요약 통계\n• 주차별 트렌드 차트\n• 생활 패턴 인사이트\n\n85% 메모리 절약 설계\n구현 예정..."
-        }
-    }
-}
-
-class ReportOverallFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(android.R.layout.simple_list_item_1, container, false).apply {
-            findViewById<android.widget.TextView>(android.R.id.text1).text = "종합 리포트\n\n구현 예정..."
-        }
-    }
-}
+/** 아직 만들지 않은 주간·4주간·종합 탭 */
+class ReportPreparingFragment : Fragment(R.layout.fragment_report_preparing)

@@ -2,13 +2,12 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardColor"
-    android:layout_width="48dp"
-    android:layout_height="48dp"
-    android:layout_margin="4dp"
+    android:layout_width="@dimen/touch_target"
+    android:layout_height="@dimen/touch_target"
+    android:layout_margin="@dimen/space_xs"
     android:clickable="true"
     android:focusable="true"
     app:cardCornerRadius="24dp"
-    app:cardElevation="2dp"
     app:strokeWidth="3dp"
     app:strokeColor="@color/color_selection_stroke">
 
@@ -16,6 +15,6 @@
         android:id="@+id/viewColor"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_margin="4dp" />
+        android:layout_margin="@dimen/space_xs" />
 
 </com.google.android.material.card.MaterialCardView>

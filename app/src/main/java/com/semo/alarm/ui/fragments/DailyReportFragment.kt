@@ -59,7 +59,7 @@ class DailyReportFragment : Fragment() {
         updateDateDisplay()
         
         // 날짜 선택기 클릭 리스너
-        dateSelector.setOnClickListener {
+        view.findViewById<View>(R.id.cardDateSelector).setOnClickListener {
             showDatePickerDialog()
         }
     }

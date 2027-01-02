@@ -10,11 +10,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.semo.alarm.R
 import com.semo.alarm.data.entities.TimerTemplate
 import com.semo.alarm.databinding.FragmentTimerCategoryBinding
 import com.semo.alarm.services.TimerForegroundService
@@ -90,7 +93,7 @@ class TimerCategoryFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         
         setupRecyclerView()
-        setupFab()
+        setupAddButtons()
         observeTemplates()
         
         // Register broadcast receiver for timer updates
@@ -102,22 +105,24 @@ class TimerCategoryFragment : Fragment() {
         }
     }
     
-  private fun setupRecyclerView() {
-      adapter = TimerTemplateAdapter(
-          onItemClick = { template -> onTemplateClicked(template) },
-          onDeleteClick = { template -> onDeleteTemplate(template) },
-          onResetTimer = { template -> onResetTimer(template) },
-          onEditClick = { template -> onEditTemplate(template) }
+    private fun setupRecyclerView() {
+        adapter = TimerTemplateAdapter(
+            onItemClick = { template -> onTemplateClicked(template) },
+            onDeleteClick = { template -> onDeleteTemplate(template) },
+            onResetTimer = { template -> onResetTimer(template) },
+            onEditClick = { template -> onEditTemplate(template) }
         )
         
         binding.recyclerViewTemplates.apply {
             layoutManager = LinearLayoutManager(context)
             adapter = this@TimerCategoryFragment.adapter
+            // 남은 시간이 매초 바뀐다. 바뀔 때마다 줄이 깜박이지 않게 한다
+            (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         }
     }
     
-    private fun setupFab() {
-        binding.fabAddTimer.setOnClickListener {
+    private fun setupAddButtons() {
+        val openAddScreen = View.OnClickListener {
             categoryId?.let { id ->
                 // 타이머 생성 화면으로 이동
                 val intent = Intent(requireContext(), AddEditTimerActivity::class.java)
@@ -125,31 +130,17 @@ class TimerCategoryFragment : Fragment() {
                 startActivity(intent)
             }
         }
+        binding.fabAddTimer.setOnClickListener(openAddScreen)
+        binding.buttonAddFirstTimer.setOnClickListener(openAddScreen)
     }
     
     private fun observeTemplates() {
         viewModel.templates.observe(viewLifecycleOwner) { templates ->
-            if (templates.isEmpty()) {
-                showEmptyState()
-            } else {
-                showTemplates(templates)
-            }
+            adapter.submitList(templates)
+            binding.emptyStateLayout.isVisible = templates.isEmpty()
+            binding.recyclerViewTemplates.isVisible = templates.isNotEmpty()
+            binding.fabAddTimer.isVisible = templates.isNotEmpty()
         }
-    }
-    
-    private fun showEmptyState() {
-        binding.emptyStateLayout.visibility = View.VISIBLE
-        binding.recyclerViewTemplates.visibility = View.GONE
-        
-        // Set category-specific empty state message
-        binding.emptyStateTitle.text = "아직 타이머가 없습니다"
-        binding.emptyStateMessage.text = "+ 버튼을 눌러 새 타이머를 만들어보세요"
-    }
-    
-    private fun showTemplates(templates: List<TimerTemplate>) {
-        binding.emptyStateLayout.visibility = View.GONE
-        binding.recyclerViewTemplates.visibility = View.VISIBLE
-        adapter.submitList(templates)
     }
     
     private fun onTemplateClicked(template: TimerTemplate) {
@@ -171,14 +162,14 @@ class TimerCategoryFragment : Fragment() {
     }
     
     private fun onDeleteTemplate(template: TimerTemplate) {
-        AlertDialog.Builder(requireContext())
-            .setTitle("템플릿 삭제")
-            .setMessage("'${template.name}' 템플릿을 삭제하시겠습니까?\n삭제된 템플릿은 복구할 수 없습니다.")
-            .setPositiveButton("삭제") { _, _ ->
+        MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_SemoR_Dialog_Destructive)
+            .setTitle(R.string.timer_delete_title)
+            .setMessage(getString(R.string.timer_delete_message, template.name))
+            .setPositiveButton(R.string.btn_delete) { _, _ ->
                 viewModel.deleteTemplate(template.id)
-                Toast.makeText(context, "${template.name} 템플릿이 삭제되었습니다", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "${template.name} 타이머가 삭제되었습니다", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
     

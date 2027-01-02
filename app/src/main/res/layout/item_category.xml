@@ -4,77 +4,61 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginBottom="4dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="2dp"
-    app:cardBackgroundColor="@color/alarm_card_bg"
-    app:strokeWidth="1dp"
-    app:strokeColor="@color/md_theme_outlineVariant"
+    android:layout_marginBottom="@dimen/space_m"
     android:clickable="true"
-    android:focusable="true"
-    android:foreground="?android:attr/selectableItemBackground">
+    android:focusable="true">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="20dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/card_padding"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/space_m"
+        android:paddingBottom="@dimen/space_m">
 
-        <!-- Blue Accent Bar (알람과 동일) -->
-        <View
-            android:id="@+id/accentBar"
-            android:layout_width="4dp"
-            android:layout_height="0dp"
-            android:background="@color/md_theme_primary"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
-
-        <!-- Category Name (알람 시간 위치와 동일) -->
-        <TextView
-            android:id="@+id/tvCategoryName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_onSurface"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/accentBar"
-            tools:text="운동 타이머" />
-
-        <!-- Template Count (요일 위치와 동일) -->
-        <TextView
-            android:id="@+id/tvTemplateCount"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="8dp"
-            app:layout_constraintTop_toBottomOf="@+id/tvCategoryName"
-            app:layout_constraintStart_toStartOf="@+id/tvCategoryName"
-            app:layout_constraintEnd_toStartOf="@+id/btnDeleteCategory"
-            tools:text="타이머 관리" />
+            android:layout_marginEnd="@dimen/space_s"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <!-- Delete Button (오른쪽 끝) -->
-        <ImageButton
+            <TextView
+                android:id="@+id/tvCategoryName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.SemoR.Heading"
+                tools:text="홈트레이닝" />
+
+            <TextView
+                android:id="@+id/tvTemplateCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                tools:text="타이머 3개" />
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeleteCategory"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:src="@drawable/ic_close_white"
-            android:background="@drawable/delete_button_small"
-            android:contentDescription="카테고리 삭제"
-            android:scaleType="center"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/category_delete_title"
+            app:icon="@drawable/ic_delete" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <ImageView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right_24"
+            app:tint="@color/deep_gray" />
+
+    </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

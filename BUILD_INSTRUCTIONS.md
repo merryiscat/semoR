@@ -115,6 +115,8 @@ fun alarmTabOne() {
 ```
 
 - 아래쪽을 그리려면 `capture()` 앞에서 `scrollTo(R.id.…)`를 부른다.
+- 고르기 창에서 줄을 누르려면 `chooseInDialog(<몇 번째>)`를 부른다.
+- 다른 크기로 그리려면 함수에 `@Config(qualifiers = "w320dp-h533dp")`처럼 적는다.
 - 앱은 권한을 모두 받은 상태로 열린다. 권한을 묻는 화면은 클래스에서 `permissionsGranted`를 `false`로 재정의한다
   (`PermissionScreenshots.kt`).
 
@@ -155,8 +157,7 @@ DB 버전을 올리면 빌드가 `app/schemas/com.semo.alarm.data.database.Alarm
 
 ## lint
 
-`./gradlew lintDebug`는 지금 실패한다(오류 5, 경고 377 — 글꼴과 공통 스타일을 넣기 전에 센 수). 그래서 lint를
-포함하는 `./gradlew build`와 `./gradlew check`도 실패한다.
+`./gradlew lintDebug`는 지금 실패한다(오류 1, 경고 162). 그래서 lint를 포함하는 `./gradlew build`와 `./gradlew check`도 실패한다.
 APK가 필요하면 `assembleDebug`나 `assembleRelease`를 쓴다. 오류 목록은 [bug-reports.md](./bug-reports.md)에 있다.
 
 ## 설치한 뒤 필요한 권한

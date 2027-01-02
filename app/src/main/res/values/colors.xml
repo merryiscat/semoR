@@ -3,8 +3,6 @@
     <!-- 브랜드 -->
     <color name="neon_blue">#00D4FF</color>
     <color name="deep_gray">#6B7280</color>
-    <color name="semo_neon_blue">@color/neon_blue</color>
-    <color name="semo_deep_gray">@color/deep_gray</color>
     <!-- 네온 블루 위의 글자와 아이콘 -->
     <color name="on_neon_blue">#000000</color>
     <!-- 고른 것의 옅은 바탕(아래 탭 표시) -->
@@ -55,17 +53,4 @@
     <!-- 상태 -->
     <color name="green">#10B981</color>   <!-- 허용됨 -->
     <color name="orange">#F59E0B</color>  <!-- 사용자가 할 일이 남음 -->
-
-    <!-- 아직 새 스타일을 입히지 않은 화면이 쓰는 이름 -->
-    <color name="alarm_card_bg">@color/md_theme_surface</color>
-    <color name="day_chip_off_bg">@color/deep_gray</color>
-    <color name="day_chip_on_text">@color/on_neon_blue</color>
-    <color name="neon_blue_glow">#4000D4FF</color>
-    <color name="neon_blue_light">#E6F7FF</color>
-    <color name="success_container">#065F46</color>
-
-    <!-- 울림 화면 -->
-    <color name="fullscreen_background_start">#000000</color>
-    <color name="fullscreen_background_end">#1a1a1a</color>
-    <color name="character_glow_color">#4000D4FF</color>
 </resources>

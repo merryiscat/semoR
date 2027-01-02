@@ -15,6 +15,7 @@ import com.semo.alarm.data.repositories.TimerRepository
 import com.semo.alarm.services.TimerForegroundService
 import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -189,6 +190,9 @@ class CustomTimerViewModel @Inject constructor(
     suspend fun getTemplatesByCategory(categoryId: Int): List<TimerTemplate> {
         return try {
             timerRepository.getTemplatesByCategorySync(categoryId)
+        } catch (e: CancellationException) {
+            // 부른 쪽이 그만둔 것이다. 빈 목록을 돌려주면 그만둔 작업이 "타이머 0개"를 화면에 쓴다
+            throw e
         } catch (e: Exception) {
             _error.value = "카테고리별 템플릿을 불러오는데 실패했습니다: ${e.message}"
             emptyList()

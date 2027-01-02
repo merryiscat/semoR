@@ -20,12 +20,23 @@
         <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
-    <!-- 글 사이에 놓이는 숫자 값(70%, 12분 34초) -->
+    <!-- 울림 화면의 시각. 누운 채 떨어져서도 읽힌다 -->
+    <style name="TextAppearance.SemoR.Time.Large">
+        <item name="android:textSize">72sp</item>
+    </style>
+
+    <!-- 글 사이에 놓이는 숫자 값(70%, 07:00) -->
     <style name="TextAppearance.SemoR.Value">
         <item name="android:fontFamily">@font/pretendard_semibold</item>
         <item name="fontFamily">@font/pretendard_semibold</item>
         <item name="android:textSize">16sp</item>
         <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 카드 하나가 보여 주려는 값(수면 7시간 30분) -->
+    <style name="TextAppearance.SemoR.Value.Large">
+        <item name="android:textSize">24sp</item>
+        <item name="android:letterSpacing">-0.02</item>
     </style>
 
     <!-- 화면 제목 -->
