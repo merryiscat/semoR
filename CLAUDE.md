@@ -137,10 +137,13 @@ app/src/main/java/com/semo/alarm/
 ```bash
 export ANDROID_HOME="$HOME/Android/Sdk"
 ./gradlew assembleDebug testDebugUnitTest
+./gradlew captureScreenshots    # 주요 화면을 app/build/screenshots/*.png로 그린다
 ```
 
 - 단위 테스트는 다음 알람 시각, 울린 뒤 다음 반복으로 걸 시각, 예약 걸기가 실패했을 때 남는 기록, 예약 되살리기,
   타이머 종료·복구(시계 변경, 재부팅, DB와 기록이 다른 경우 포함), 타이머 시작 요청, 리포트 계산을 다룬다.
   화면과 서비스 테스트는 없다
+- 화면을 고치면 `captureScreenshots`로 그려 PNG를 열어 본다. 화면을 더하는 법은
+  [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md#화면-스크린샷)에 있다
 - `./gradlew build`는 lint 오류로 실패한다
 - 결함을 고치거나 찾으면 `bug-reports.md`를 함께 고친다

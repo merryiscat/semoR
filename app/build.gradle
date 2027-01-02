@@ -81,6 +81,37 @@ android {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                // 화면을 그리는 테스트는 captureScreenshots에서만 돈다
+                exclude 'com/semo/alarm/screenshots/**'
+            }
+        }
+    }
+}
+
+// 기기 없이 JVM에서 주요 화면을 그려 app/build/screenshots에 PNG로 남긴다. 부를 때마다 폴더를 비우고 새로 그린다.
+tasks.register('captureScreenshots', Test) {
+    def unitTest = tasks.named('testDebugUnitTest', Test).get()
+    def screenshotDir = layout.buildDirectory.dir('screenshots').get().asFile
+
+    group = 'verification'
+    description = '주요 화면을 app/build/screenshots에 PNG로 그린다.'
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include 'com/semo/alarm/screenshots/**'
+    maxHeapSize = '2g'
+    systemProperty 'semor.screenshots.dir', screenshotDir.path
+    // 다이얼로그를 기기처럼 제 크기로 가운데에 띄운다. 끄면 화면 크기로 재서 아래가 잘린다
+    systemProperty 'robolectric.windowManager.useRequestedSize', 'true'
+    testLogging.exceptionFormat = 'full'
+    outputs.upToDateWhen { false }
+
+    doFirst { screenshotDir.deleteDir() }
+    doLast { logger.lifecycle("스크린샷: $screenshotDir") }
 }
 
 // Room 스키마를 app/schemas에 내보낸다. 버전마다 생기는 <버전>.json을 커밋한다.
@@ -127,6 +158,7 @@ dependencies {
 
     // Testing
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }

@@ -11,9 +11,11 @@
 | JDK (Gradle 실행) | 17 이상 (21로 확인) | 아래 설명 |
 | compileSdk / targetSdk / minSdk | 36 / 36 / 24 | `app/build.gradle` |
 | Java·Kotlin 바이트코드 | 1.8 | `app/build.gradle` |
+| Robolectric (스크린샷) | 4.16.1 | `app/build.gradle` |
 
 - **JDK**: AGP 8.9는 JDK 17 이상이 필요하다. Gradle 8.11.1은 JDK 23까지 실행을 지원하고 24 이상은 지원하지 않는다(Gradle
   호환표 기준). 이 저장소는 JDK 21(Temurin 21.0.12)로 빌드를 확인했다. JDK 17, 22, 23으로는 돌려 보지 않았다.
+  스크린샷(`captureScreenshots`)은 JDK 21 이상이 필요하다.
 - **빌드 파일**: Groovy(`build.gradle`, `settings.gradle`, `app/build.gradle`)만 쓴다. Kotlin DSL 파일과 버전 카탈로그는 없다.
 
 ## 버전을 올릴 때 묶여 있는 것
@@ -28,6 +30,7 @@
 | Hilt 2.48 → 2.51.1 | Hilt 2.48의 Gradle 플러그인으로는 AGP 8.9.3의 `assembleRelease`가 `transformReleaseClassesWithAsm`의 `FileNotFoundException`으로 실패했다. AGP 8.3부터 나는 문제로 2.49에서 고쳐졌다(Dagger 릴리스 노트). 2.52부터는 KSP 1.9.24-1.0.20 이상이 필요해 그 앞의 마지막 버전을 골랐다 |
 | `dataBinding` 끔 | AGP 8.9.3의 데이터 바인딩 라이브러리가 Kotlin 2.1로 만들어져 Kotlin 1.9.10으로는 읽지 못한다. 쓰는 레이아웃이 없어 껐다 |
 
+- Robolectric은 API 36을 그릴 수 있는 첫 버전대(4.16)의 마지막 패치를 골랐다. Kotlin 1.9.10에서 그대로 돈다.
 - Kotlin과 KSP는 올리지 않았다. 다시 `dataBinding`을 켜거나 Hilt를 2.52 이상으로 올리려면 Kotlin과 KSP를 먼저 올린다.
 - `gradle/wrapper/gradle-wrapper.jar`는 다시 만들지 않았다. `gradle-wrapper.properties`의 배포판 주소만 바꿨다.
 - 옛 AGP로 만든 `app/build`가 남아 있으면 실패가 가려질 수 있다. 버전을 바꾼 뒤에는 `./gradlew clean`부터 한다.
@@ -76,8 +79,42 @@ gradlew.bat assembleDebug
 | `assembleRelease` (서명 설정 있음) | `app/build/outputs/apk/release/app-release.apk` |
 | `assembleRelease` (서명 설정 없음) | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 | `testDebugUnitTest` | `app/build/reports/tests/testDebugUnitTest/index.html` |
+| `captureScreenshots` | `app/build/screenshots/<화면 이름>.png` |
 
 기기에 설치: `"$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk`
+
+## 화면 스크린샷
+
+기기나 에뮬레이터 없이 JVM에서 앱의 화면을 그려 PNG로 남긴다(Robolectric).
+
+```bash
+./gradlew captureScreenshots                                          # 모두
+./gradlew captureScreenshots --tests '*.AlarmScreenshots.alarmTab'    # 하나만
+```
+
+- `app/build/screenshots`에 화면마다 한 장씩 나온다. 부를 때마다 폴더를 비우고 그리므로, 하나만 그리면 그 한 장만 남는다.
+- 360×800dp(1080×2400px), 한국어, 어두운 테마, Android 16(API 36)으로 그린다. 크기와 언어는 `ScreenshotTest.kt`의 `@Config`에 있다.
+- 처음 한 번은 Robolectric이 Android 16 런타임(약 213MB)을 `~/.m2`에 내려받는다.
+- `testDebugUnitTest`에서는 돌지 않는다.
+- 기기와 다른 점: 상태 바의 시계·아이콘과 키보드는 그려지지 않는다. 글꼴은 Robolectric에 든 것이라 제조사 글꼴과 다르다.
+
+### 화면 더하기
+
+`app/src/test/java/com/semo/alarm/screenshots/`에 `ScreenshotTest`를 상속한 클래스가 화면 묶음마다 하나씩 있다. 화면 하나가
+`@Test` 함수 하나이고, 함수 이름이 파일 이름이 된다. 다른 클래스의 함수와도 이름이 겹치지 않게 짓는다.
+
+```kotlin
+@Test
+fun alarmTabOne() {
+    runBlocking { database.alarmDao().insertAlarm(Alarm(time = "07:00", label = "출근 준비")) }  // 견본 자료
+    openTab(R.id.nav_alarm)    // 탭이 아닌 화면은 open<AddEditAlarmActivity> { putExtra(...) }
+    waitForText("출근 준비")    // 자료가 화면에 나올 때까지
+    capture()                  // alarmTabOne.png
+}
+```
+
+- 아래쪽을 그리려면 `capture()` 앞에서 `scrollTo(R.id.…)`를 부른다.
+- 앱은 권한을 모두 받은 상태로 열린다. 권한을 묻는 화면은 클래스에서 `permissionsGranted`를 `false`로 재정의한다.
 
 ## Android Studio
 
