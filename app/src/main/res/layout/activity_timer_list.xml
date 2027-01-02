@@ -1,89 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_theme_background">
+    android:background="@color/md_theme_background"
+    android:orientation="vertical"
+    tools:context=".ui.activities.TimerListActivity">
 
-    <LinearLayout
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="@string/btn_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/timer_title" />
 
-        <!-- Toolbar -->
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/md_theme_surface"
-            android:elevation="4dp"
-            app:navigationIcon="@drawable/ic_close_white"
-            app:title="타이머 목록"
-            app:titleTextColor="@color/md_theme_onSurface" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <!-- Empty State -->
-        <LinearLayout
-            android:id="@+id/emptyStateLayout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:padding="32dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:src="@drawable/ic_timer"
-                android:layout_marginBottom="16dp"
-                app:tint="?attr/colorOnSurfaceVariant"
-                android:alpha="0.6" />
-
-            <TextView
-                android:id="@+id/emptyStateTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="아직 타이머가 없습니다"
-                android:textSize="18sp"
-                android:textColor="?attr/colorOnSurface"
-                android:layout_marginBottom="8dp"
-                style="@style/TextAppearance.Material3.BodyLarge" />
-
-            <TextView
-                android:id="@+id/emptyStateMessage"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="+ 버튼을 눌러 새 타이머를 만들어보세요"
-                android:textSize="14sp"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textAlignment="center"
-                style="@style/TextAppearance.Material3.BodyMedium" />
-
-        </LinearLayout>
-
-        <!-- Timer Templates List -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerViewTemplates"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:padding="8dp" />
+            android:paddingStart="@dimen/screen_margin"
+            android:paddingTop="@dimen/space_s"
+            android:paddingEnd="@dimen/screen_margin"
+            android:paddingBottom="@dimen/list_bottom_space"
+            android:scrollbars="none"
+            tools:listitem="@layout/item_timer_template" />
 
-    </LinearLayout>
+        <!-- 타이머가 없을 때. 추가 버튼은 여기 있는 것 하나만 보인다 -->
+        <LinearLayout
+            android:id="@+id/emptyStateLayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/list_bottom_space"
+            android:visibility="gone"
+            tools:visibility="visible">
 
-    <!-- Floating Action Button -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddTimer"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:src="@drawable/ic_add"
-        android:contentDescription="새 알람 추가"
-        android:backgroundTint="@color/neon_blue"
-        android:tint="@color/day_chip_on_text"
-        app:fabSize="normal"
-        app:elevation="6dp"
-        app:pressedTranslationZ="8dp" />
+            <ImageView
+                android:layout_width="@dimen/empty_icon"
+                android:layout_height="@dimen/empty_icon"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_timer"
+                app:tint="@color/deep_gray" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:text="@string/msg_no_timers"
+                android:textAppearance="@style/TextAppearance.SemoR.Body"
+                android:textColor="@color/text_secondary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonAddFirstTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:text="@string/timer_add"
+                app:icon="@drawable/ic_add" />
+
+        </LinearLayout>
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabAddTimer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/screen_margin"
+            android:contentDescription="@string/timer_add"
+            android:src="@drawable/ic_add"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+    </FrameLayout>
+
+</LinearLayout>

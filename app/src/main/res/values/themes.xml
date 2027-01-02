@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.SemoR" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+<resources>
+    <!-- 세모알은 어두운 화면 하나만 있다. 기기의 밝은 모드에서도 같은 모습이 나오도록 DayNight를 쓰지 않는다 -->
+    <style name="Theme.SemoR" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- 색 -->
         <item name="colorPrimary">@color/md_theme_primary</item>
         <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
@@ -30,78 +30,70 @@
         <item name="colorSurfaceInverse">@color/md_theme_inverseSurface</item>
         <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
         <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
-        <item name="colorPrimaryFixed">@color/md_theme_primaryFixed</item>
-        <item name="colorOnPrimaryFixed">@color/md_theme_onPrimaryFixed</item>
-        <item name="colorPrimaryFixedDim">@color/md_theme_primaryFixedDim</item>
-        <item name="colorOnPrimaryFixedVariant">@color/md_theme_onPrimaryFixedVariant</item>
-        <item name="colorSecondaryFixed">@color/md_theme_secondaryFixed</item>
-        <item name="colorOnSecondaryFixed">@color/md_theme_onSecondaryFixed</item>
-        <item name="colorSecondaryFixedDim">@color/md_theme_secondaryFixedDim</item>
-        <item name="colorOnSecondaryFixedVariant">@color/md_theme_onSecondaryFixedVariant</item>
-        <item name="colorTertiaryFixed">@color/md_theme_tertiaryFixed</item>
-        <item name="colorOnTertiaryFixed">@color/md_theme_onTertiaryFixed</item>
-        <item name="colorTertiaryFixedDim">@color/md_theme_tertiaryFixedDim</item>
-        <item name="colorOnTertiaryFixedVariant">@color/md_theme_onTertiaryFixedVariant</item>
-        <item name="colorSurfaceDim">@color/md_theme_surfaceDim</item>
-        <item name="colorSurfaceBright">@color/md_theme_surfaceBright</item>
         <item name="colorSurfaceContainerLowest">@color/md_theme_surfaceContainerLowest</item>
         <item name="colorSurfaceContainerLow">@color/md_theme_surfaceContainerLow</item>
         <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
         <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+        <item name="colorBackgroundFloating">@color/md_theme_surfaceContainerHigh</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:textColorTertiary">@color/text_secondary</item>
+        <item name="android:textColorAlertDialogListItem">@color/text_primary</item>
+        <item name="textColorAlertDialogListItem">@color/text_primary</item>
+        <!-- 고른 라디오 버튼과 커서. 기본값은 colorSecondary라 꺼진 것처럼 회색이 된다 -->
+        <item name="colorControlActivated">@color/md_theme_primary</item>
+        <!-- 높이(elevation)에 따라 면에 colorPrimary가 섞이면 같은 색을 준 카드와 바가 서로 다른 색이 된다 -->
+        <item name="elevationOverlayEnabled">false</item>
+        <!-- Android 14 이하의 시스템 바. 15 이상은 fitContentInsideSystemBars가 맡는다 -->
+        <item name="android:statusBarColor">@color/md_theme_background</item>
+        <item name="android:navigationBarColor">@color/md_theme_background</item>
+
+        <!--
+            글꼴과 글자 단계. 글꼴(fontFamily)을 테마에 바로 적으면 textAppearance의 굵기별 글꼴을 모두 덮어
+            제목까지 보통 굵기가 된다. 그래서 글자 단계와 TextView의 기본 style로만 준다
+        -->
+        <item name="android:textViewStyle">@style/Widget.SemoR.TextView</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.SemoR.Time</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.SemoR.Time</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.SemoR.Time</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.SemoR.Title</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.SemoR.Title</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.SemoR.Title</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.SemoR.Heading</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.SemoR.Heading</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.SemoR.Label</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.SemoR.Body</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.SemoR.Secondary</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.SemoR.Caption</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.SemoR.Label</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.SemoR.Caption</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.SemoR.Caption</item>
+        <item name="textAppearanceListItem">@style/TextAppearance.SemoR.Body</item>
+        <item name="textAppearanceListItemSmall">@style/TextAppearance.SemoR.Body</item>
+
+        <!-- 위젯의 기본 모습. 레이아웃에서 style을 적지 않으면 이것이 쓰인다 -->
+        <item name="materialCardViewStyle">@style/Widget.SemoR.Card</item>
+        <item name="materialButtonStyle">@style/Widget.SemoR.Button</item>
+        <item name="floatingActionButtonStyle">@style/Widget.SemoR.FloatingActionButton</item>
+        <item name="materialSwitchStyle">@style/Widget.SemoR.Switch</item>
+        <item name="sliderStyle">@style/Widget.SemoR.Slider</item>
+        <item name="toolbarStyle">@style/Widget.SemoR.Toolbar</item>
+        <item name="bottomNavigationStyle">@style/Widget.SemoR.BottomNavigation</item>
+        <item name="tabStyle">@style/Widget.SemoR.TabLayout</item>
+        <item name="materialDividerStyle">@style/Widget.SemoR.Divider</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SemoR.Dialog</item>
+        <item name="materialCalendarTheme">@style/ThemeOverlay.SemoR.DatePicker</item>
     </style>
 
-    <!-- Material3 NumberPicker Theme -->
-    <style name="Material3NumberPickerTheme" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/md_theme_primary</item>
-        <item name="colorOnSurface">@color/md_theme_onSurface</item>
-        <item name="colorSurface">@color/md_theme_surface</item>
-        <item name="android:textColorPrimary">@color/md_theme_onSurface</item>
-        <item name="android:textSize">18sp</item>
-    </style>
-
-    <!-- Custom Day Chip Styles -->
-    <style name="DayChipStyle" parent="Widget.Material3.Chip.Filter">
-        <item name="chipBackgroundColor">@color/day_chip_off_bg</item>
-        <item name="android:textColor">@color/day_chip_off_text</item>
-        <item name="chipStrokeWidth">0dp</item>
-        <item name="android:checkable">true</item>
-        <item name="checkedIconVisible">false</item>
-        <item name="closeIconVisible">false</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:minWidth">48dp</item>
-        <item name="android:minHeight">32dp</item>
-    </style>
-
-    <!-- SemoR Identity Switch Style -->
-    <style name="SemoRSwitchStyle" parent="Widget.Material3.CompoundButton.MaterialSwitch">
-        <item name="materialThemeOverlay">@style/SemoRSwitchOverlay</item>
-    </style>
-
-    <style name="SemoRSwitchOverlay">
-        <!-- ON 상태 색상 -->
-        <item name="colorPrimary">@color/neon_blue</item>
-        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
-        
-        <!-- OFF 상태 색상 -->
-        <item name="colorSurface">@color/switch_track_off</item>      <!-- track 색상 -->
-        <item name="colorOnSurface">@color/switch_thumb_off</item>    <!-- thumb 색상 -->
-        <item name="colorOutline">@color/switch_track_off</item>      <!-- outline 색상 -->
-    </style>
-
-    <!-- 🐱 Fullscreen Alarm Theme -->
-    <style name="Theme.FullScreenAlarm" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- 울림 화면 -->
+    <style name="Theme.FullScreenAlarm" parent="Theme.SemoR">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowIsTranslucent">false</item>
-        <item name="android:windowBackground">@drawable/fullscreen_alarm_background</item>
+        <item name="android:windowBackground">@color/md_theme_background</item>
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        
-        <!-- Alarm specific colors -->
-        <item name="colorPrimary">@color/alarm_time_color</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="android:textColorPrimary">@color/alarm_label_color</item>
     </style>
 </resources>

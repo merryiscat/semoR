@@ -4,118 +4,98 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_theme_background"
     tools:context=".ui.fragments.AlarmFragment">
 
-    <!-- Header Section -->
     <LinearLayout
         android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="20dp"
-        android:gravity="center_vertical"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_l"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
-            android:layout_width="0dp"
+        <TextView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:text="@string/alarm_list_title"
+            android:textAppearance="@style/TextAppearance.SemoR.Title" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="내 알람"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:textColor="@color/md_theme_onBackground" />
-
-            <TextView
-                android:id="@+id/alarmCountText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="활성 알람 0개"
-                android:textSize="14sp"
-                android:textColor="@color/md_theme_onSurfaceVariant"
-                android:layout_marginTop="2dp" />
-
-        </LinearLayout>
+        <TextView
+            android:id="@+id/alarmCountText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+            tools:text="활성 알람 2개" />
 
     </LinearLayout>
 
-    <!-- Alarms RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewAlarms"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="100dp"
         android:clipToPadding="false"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/list_bottom_space"
         android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@+id/headerLayout"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/headerLayout"
         tools:listitem="@layout/item_alarm" />
 
-    <!-- Empty State -->
+    <!-- 알람이 없을 때. 추가 버튼은 여기 있는 것 하나만 보인다 -->
     <LinearLayout
         android:id="@+id/emptyStateLayout"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:gravity="center"
+        android:paddingBottom="@dimen/list_bottom_space"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toBottomOf="@+id/headerLayout"
+        tools:visibility="visible">
 
         <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
+            android:layout_width="@dimen/empty_icon"
+            android:layout_height="@dimen/empty_icon"
+            android:importantForAccessibility="no"
             android:src="@drawable/ic_alarm"
-            android:alpha="0.3"
-            app:tint="@color/md_theme_onSurfaceVariant" />
+            app:tint="@color/deep_gray" />
 
         <TextView
             android:id="@+id/textViewEmpty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="설정된 알람이 없습니다"
-            android:textSize="16sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:layout_marginTop="16dp" />
+            android:layout_marginTop="@dimen/space_l"
+            android:text="@string/msg_no_alarms"
+            android:textAppearance="@style/TextAppearance.SemoR.Body"
+            android:textColor="@color/text_secondary" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonAddFirstAlarm"
+            style="@style/Widget.SemoR.Button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="첫 번째 알람을 추가해보세요"
-            android:textSize="14sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:alpha="0.7"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="@dimen/space_xl"
+            android:text="@string/alarm_add"
+            app:icon="@drawable/ic_add" />
 
     </LinearLayout>
 
-    <!-- Beautiful FAB with SemoR Identity Color -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddAlarm"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="@string/btn_add"
+        android:layout_margin="@dimen/screen_margin"
+        android:contentDescription="@string/alarm_add"
         android:src="@drawable/ic_add"
-        android:backgroundTint="@color/neon_blue"
-        android:tint="@color/day_chip_on_text"
-        app:elevation="6dp"
-        app:pressedTranslationZ="8dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:visibility="visible" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

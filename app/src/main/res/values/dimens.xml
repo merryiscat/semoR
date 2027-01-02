@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 간격 -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+
+    <!-- 화면 양옆 여백. 제목, 카드, 아래 버튼이 모두 이 선에 맞는다 -->
+    <dimen name="screen_margin">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <!-- 목록 끝이 추가 버튼(FAB)에 가리지 않게 비우는 높이 -->
+    <dimen name="list_bottom_space">96dp</dimen>
+
+    <!-- 모서리 -->
+    <dimen name="corner_control">12dp</dimen>
+    <dimen name="corner_card">16dp</dimen>
+    <dimen name="corner_dialog">24dp</dimen>
+
+    <!-- 크기 -->
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="button_height">52dp</dimen>
+    <dimen name="bottom_bar_height">64dp</dimen>
+    <dimen name="chip_height">44dp</dimen>
+    <!-- 이름과 값(또는 스위치)이 놓이는 한 줄 -->
+    <dimen name="row_height">56dp</dimen>
+    <!-- 빈 상태의 아이콘 -->
+    <dimen name="empty_icon">56dp</dimen>
+    <!-- 울림 화면의 해제·스누즈 버튼과 캐릭터 -->
+    <dimen name="ring_button_height">64dp</dimen>
+    <dimen name="ring_character_size">240dp</dimen>
+    <dimen name="time_wheel_height">168dp</dimen>
+    <dimen name="time_wheel_width">72dp</dimen>
+
+    <!-- 카드 오른쪽 끝의 글자 버튼을 안쪽 여백만큼 밀어 글자 끝을 카드의 오른쪽 선에 맞춘다 -->
+    <dimen name="text_button_edge">-8dp</dimen>
+    <!-- 아이콘 버튼도 같다. 48dp 안에 놓인 24dp 그림의 끝을 카드의 오른쪽 선에 맞춘다 -->
+    <dimen name="icon_button_edge">-12dp</dimen>
+    <!-- 슬라이더가 양옆에 비우는 자리만큼 넓혀 막대 끝을 카드의 안쪽 선에 맞춘다 -->
+    <dimen name="slider_edge">-14dp</dimen>
+</resources>

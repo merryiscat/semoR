@@ -109,7 +109,7 @@ class SnoringRecordingAdapter(
                     )
                     binding.buttonPlayPause.backgroundTintList = 
                         android.content.res.ColorStateList.valueOf(
-                            android.graphics.Color.parseColor("#FF6B6B")  // 빨간색
+                            ContextCompat.getColor(binding.root.context, R.color.md_theme_error)
                         )
                 }
                 isCurrentlyPlaying && currentPlaybackState == PlaybackState.PAUSED -> {
@@ -120,7 +120,7 @@ class SnoringRecordingAdapter(
                     )
                     binding.buttonPlayPause.backgroundTintList = 
                         android.content.res.ColorStateList.valueOf(
-                            android.graphics.Color.parseColor("#00D4FF")  // 네온 블루
+                            ContextCompat.getColor(binding.root.context, R.color.neon_blue)
                         )
                 }
                 else -> {
@@ -131,7 +131,7 @@ class SnoringRecordingAdapter(
                     )
                     binding.buttonPlayPause.backgroundTintList = 
                         android.content.res.ColorStateList.valueOf(
-                            android.graphics.Color.parseColor("#00D4FF")  // 네온 블루
+                            ContextCompat.getColor(binding.root.context, R.color.neon_blue)
                         )
                 }
             }

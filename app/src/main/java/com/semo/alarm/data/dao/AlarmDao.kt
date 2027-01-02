@@ -13,6 +13,10 @@ interface AlarmDao {
     @Query("SELECT * FROM alarms WHERE is_active = 1 ORDER BY time ASC")
     fun getActiveAlarms(): LiveData<List<Alarm>>
     
+    // 화면 없이(부팅 등) 한 번만 읽을 때 쓴다. LiveData는 관찰자가 없으면 값이 비어 있다.
+    @Query("SELECT * FROM alarms WHERE is_active = 1")
+    suspend fun getActiveAlarmList(): List<Alarm>
+    
     @Query("SELECT * FROM alarms WHERE id = :id")
     suspend fun getAlarmById(id: Int): Alarm?
     

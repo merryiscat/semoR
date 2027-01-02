@@ -7,68 +7,46 @@
     android:orientation="vertical"
     tools:context=".ui.fragments.ReportFragment">
 
-    <!-- 제목 -->
+    <!-- 제목이 곧 리포트 종류를 고르는 버튼이다 -->
     <TextView
         android:id="@+id/textReportTitle"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="리포트"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="@color/md_theme_onBackground"
-        android:padding="16dp"
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
+        android:drawablePadding="@dimen/space_xs"
         android:focusable="true"
-        style="@style/TextAppearance.Material3.HeadlineSmall" />
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/space_m"
+        android:paddingBottom="@dimen/space_l"
+        android:textAppearance="@style/TextAppearance.SemoR.Title"
+        app:drawableEndCompat="@drawable/ic_arrow_drop_down"
+        app:drawableTint="@color/text_secondary"
+        tools:text="일반 리포트" />
 
-    <!-- Tab Layout -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayoutReport"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        app:tabMode="scrollable"
-        app:tabSelectedTextColor="#00D4FF"
-        app:tabIndicatorColor="#00D4FF"
-        app:tabTextColor="#6B7280">
-        
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="오늘" />
-        
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="주간" />
-            
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="월간" />
-            
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="종합" />
-    </com.google.android.material.tabs.TabLayout>
+        android:layout_height="wrap_content" />
 
-    <!-- ViewPager2 for Tab Content -->
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/viewPagerReport"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="8dp" />
+        android:layout_weight="1">
 
-    <!-- Loading Indicator -->
-    <ProgressBar
-        android:id="@+id/progressBarReport"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginTop="32dp"
-        android:visibility="gone" />
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/viewPagerReport"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ProgressBar
+            android:id="@+id/progressBarReport"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
 </LinearLayout>

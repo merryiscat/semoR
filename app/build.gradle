@@ -6,14 +6,33 @@ plugins {
     id 'kotlin-parcelize'
 }
 
+// release 서명: 저장소 루트의 keystore.properties(git에 올리지 않는다)가 있으면 그 값으로 서명하고,
+// 없으면 서명 없이 빌드한다(app-release-unsigned.apk). 파일에 적을 값:
+//   storeFile=키 저장소 경로(저장소 루트 기준 또는 절대 경로)
+//   storePassword=키 저장소 암호
+//   keyAlias=키 별칭
+//   keyPassword=키 암호
+def keystorePropertiesText = providers.fileContents(
+        rootProject.layout.projectDirectory.file('keystore.properties')).asText
+def hasReleaseKeystore = keystorePropertiesText.isPresent()
+def keystoreProperties = new Properties()
+if (hasReleaseKeystore) {
+    keystoreProperties.load(new StringReader(keystorePropertiesText.get()))
+    ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].each { key ->
+        if (!keystoreProperties.getProperty(key)?.trim()) {
+            throw new GradleException("keystore.properties에 ${key} 값이 없습니다.")
+        }
+    }
+}
+
 android {
     namespace 'com.semo.alarm'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.semo.alarm"
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode 1
         versionName "beta 1.0"
 
@@ -23,8 +42,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty('storeFile').trim())
+                storePassword keystoreProperties.getProperty('storePassword')
+                keyAlias keystoreProperties.getProperty('keyAlias').trim()
+                keyPassword keystoreProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -41,7 +74,11 @@ android {
     
     buildFeatures {
         viewBinding true
-        dataBinding true
+    }
+
+    // 글꼴 라이선스(OFL)는 글꼴과 함께 배포해야 한다. 원문을 APK의 assets에도 넣는다
+    sourceSets {
+        main.assets.srcDirs += rootProject.file('licenses')
     }
     
     packaging {
@@ -49,6 +86,42 @@ android {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                // 화면을 그리는 테스트는 captureScreenshots에서만 돈다
+                exclude 'com/semo/alarm/screenshots/**'
+            }
+        }
+    }
+}
+
+// 기기 없이 JVM에서 주요 화면을 그려 app/build/screenshots에 PNG로 남긴다. 부를 때마다 폴더를 비우고 새로 그린다.
+tasks.register('captureScreenshots', Test) {
+    def unitTest = tasks.named('testDebugUnitTest', Test).get()
+    def screenshotDir = layout.buildDirectory.dir('screenshots').get().asFile
+
+    group = 'verification'
+    description = '주요 화면을 app/build/screenshots에 PNG로 그린다.'
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include 'com/semo/alarm/screenshots/**'
+    maxHeapSize = '2g'
+    systemProperty 'semor.screenshots.dir', screenshotDir.path
+    // 다이얼로그를 기기처럼 제 크기로 가운데에 띄운다. 끄면 화면 크기로 재서 아래가 잘린다
+    systemProperty 'robolectric.windowManager.useRequestedSize', 'true'
+    testLogging.exceptionFormat = 'full'
+    outputs.upToDateWhen { false }
+
+    doFirst { screenshotDir.deleteDir() }
+    doLast { logger.lifecycle("스크린샷: $screenshotDir") }
+}
+
+// Room 스키마를 app/schemas에 내보낸다. 버전마다 생기는 <버전>.json을 커밋한다.
+ksp {
+    arg('room.schemaLocation', "$projectDir/schemas")
 }
 
 dependencies {
@@ -70,8 +143,8 @@ dependencies {
     ksp 'androidx.room:room-compiler:2.6.1'
 
     // Hilt Dependency Injection
-    implementation 'com.google.dagger:hilt-android:2.48'
-    ksp 'com.google.dagger:hilt-compiler:2.48'
+    implementation 'com.google.dagger:hilt-android:2.51.1'
+    ksp 'com.google.dagger:hilt-compiler:2.51.1'
 
     // Fragment
     implementation 'androidx.fragment:fragment-ktx:1.6.2'
@@ -82,8 +155,15 @@ dependencies {
     // Work Manager
     implementation 'androidx.work:work-runtime-ktx:2.9.0'
 
+    // LocalBroadcastManager (타이머·수면 화면과 서비스가 쓴다)
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+
+    // Charts (수면 차트·리포트용, JitPack에서 받는다)
+    implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+
     // Testing
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }

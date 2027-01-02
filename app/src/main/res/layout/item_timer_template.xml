@@ -4,97 +4,100 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginBottom="4dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="2dp"
-    app:cardBackgroundColor="@color/alarm_card_bg"
-    app:strokeWidth="1dp"
-    app:strokeColor="@color/md_theme_outlineVariant"
+    android:layout_marginBottom="@dimen/space_m"
     android:clickable="true"
-    android:focusable="true"
-    android:foreground="?android:attr/selectableItemBackground">
+    android:focusable="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="20dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="@dimen/card_padding"
+        android:paddingTop="@dimen/space_s"
+        android:paddingBottom="@dimen/space_s">
 
-        <!-- Category Icon Accent -->
-        <TextView
-            android:id="@+id/tvCategoryIcon"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_circle_primary"
-            android:gravity="center"
-            android:textSize="16sp"
-            android:textColor="?attr/colorOnPrimary"
-            android:textStyle="bold"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            tools:text="⏰" />
-
-        <!-- Timer Name -->
-        <TextView
-            android:id="@+id/tvTemplateName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_onSurface"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/tvCategoryIcon"
-            tools:text="타이머1" />
-
-        <!-- Duration Display -->
         <TextView
             android:id="@+id/tvDuration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.SemoR.Time"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="12:34" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStartPause"
+            style="@style/Widget.SemoR.Button.Icon.Toggle"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginEnd="@dimen/space_m"
+            app:icon="@drawable/ic_play"
+            app:layout_constraintBottom_toBottomOf="@+id/tvDuration"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/tvDuration"
+            tools:ignore="ContentDescription" />
+
+        <TextView
+            android:id="@+id/tvTemplateName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="8dp"
-            android:textSize="14sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:maxLines="1"
+            android:layout_marginEnd="@dimen/space_s"
             android:ellipsize="end"
-            app:layout_constraintTop_toBottomOf="@+id/tvTemplateName"
-            app:layout_constraintStart_toStartOf="@+id/tvTemplateName"
-            app:layout_constraintEnd_toStartOf="@+id/btnDeleteTemplate"
-            tools:text="5분 30초" />
-
-
-        <!-- Delete Button (스위치 왼쪽) -->
-        <ImageButton
-            android:id="@+id/btnDeleteTemplate"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_close_white"
-            android:background="@drawable/delete_button_small"
-            android:contentDescription="타이머 삭제"
-            android:scaleType="center"
-            app:layout_constraintTop_toTopOf="parent"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.SemoR.Body"
+            app:layout_constraintBottom_toTopOf="@+id/tvTimerStatus"
             app:layout_constraintEnd_toStartOf="@+id/btnRefreshTimer"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tvDuration"
+            app:layout_constraintVertical_chainStyle="packed"
+            tools:text="스트레칭" />
 
-        <!-- Refresh Button -->
-        <ImageButton
+        <!-- 시작하지 않은 타이머에는 없다 -->
+        <TextView
+            android:id="@+id/tvTimerStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="@+id/tvTemplateName"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tvTemplateName"
+            tools:text="실행 중 · 전체 15분" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRefreshTimer"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/ic_refresh"
-            android:background="@drawable/bg_refresh_button"
-            android:contentDescription="타이머 새로고침"
-            android:scaleType="center"
-            app:layout_constraintTop_toTopOf="parent"
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/timer_reset"
+            app:icon="@drawable/ic_refresh"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/btnEditTemplate"
+            app:layout_constraintTop_toBottomOf="@+id/tvDuration" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditTemplate"
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/timer_edit_title"
+            app:icon="@drawable/ic_edit"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/btnDeleteTemplate"
+            app:layout_constraintTop_toBottomOf="@+id/tvDuration" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteTemplate"
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:contentDescription="@string/timer_delete_title"
+            app:icon="@drawable/ic_delete"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            app:layout_constraintTop_toBottomOf="@+id/tvDuration" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

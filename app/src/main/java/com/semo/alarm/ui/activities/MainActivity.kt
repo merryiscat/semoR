@@ -1,13 +1,8 @@
 package com.semo.alarm.ui.activities
 
-import android.app.AlarmManager
-import android.app.NotificationManager
-import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import androidx.appcompat.app.AlertDialog
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -15,8 +10,10 @@ import com.semo.alarm.R
 import android.content.SharedPreferences
 import javax.inject.Inject
 import com.semo.alarm.databinding.ActivityMainBinding
+import com.semo.alarm.services.AlarmRingService
 import com.semo.alarm.ui.fragments.AlarmFragment
 import com.semo.alarm.ui.fragments.CustomTimerFragment
+import com.semo.alarm.ui.fragments.PermissionDialogFragment
 import com.semo.alarm.ui.fragments.ReportFragment
 import com.semo.alarm.ui.fragments.SettingsFragment
 import com.semo.alarm.ui.fragments.SleepFragment
@@ -30,7 +27,6 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     
     private lateinit var binding: ActivityMainBinding
-    private lateinit var permissionManager: PermissionManager
     private lateinit var notificationAlarmManager: NotificationAlarmManager
     
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,19 +34,12 @@ class MainActivity : AppCompatActivity() {
         
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        
-        // 권한 매니저 초기화
-        initializePermissionManager()
+        fitContentInsideSystemBars()
         
         // 알람 매니저 초기화
         notificationAlarmManager = NotificationAlarmManager(this)
         
-        // 권한 확인 및 요청
-        checkAndRequestPermissions()
-        
-        // Android 14+ 풀스크린 인텐트 권한 확인
-        checkFullScreenIntentPermission()
-        
+        setupPermissions()
         
         setupBottomNavigation()
         
@@ -112,83 +101,41 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
     
-    private fun initializePermissionManager() {
-        permissionManager = PermissionManager(this)
-        permissionManager.initializePermissionLaunchers()
-    }
-    
-    private fun checkAndRequestPermissions() {
-        // 현재 권한 상태 로그 출력 (디버깅용)
-        logCurrentPermissionStatus()
-
-        // 앱이 처음 실행되거나 권한이 없는 경우 권한 요청
-        permissionManager.checkAndRequestAllPermissions()
-    }
-    
     /**
-     * 현재 권한 상태를 로그로 출력 (디버깅용)
+     * 권한 창은 설치한 뒤 첫 실행에 없는 권한이 있을 때만 스스로 뜬다. 그 뒤에는 배너의 버튼과 설정 탭으로 연다.
      */
-    private fun logCurrentPermissionStatus() {
-        android.util.Log.d("MainActivity", "🔍 Current Permission Status:")
-        android.util.Log.d("MainActivity", "  📱 Notification Permission: ${permissionManager.hasNotificationPermission()}")
-        android.util.Log.d("MainActivity", "  ⏰ Exact Alarm Permission: ${permissionManager.hasExactAlarmPermission()}")
-        android.util.Log.d("MainActivity", "  🎙️ Record Audio Permission: ${permissionManager.hasRecordAudioPermission()}")
+    private fun setupPermissions() {
+        binding.buttonOpenPermissions.setOnClickListener {
+            PermissionDialogFragment.show(supportFragmentManager)
+        }
+        
+        val isFirstRun = PermissionManager.consumeFirstRun(this)
+        if (isFirstRun && PermissionManager.missing(this).isNotEmpty()) {
+            PermissionDialogFragment.show(supportFragmentManager)
+        }
+    }
+    
+    private fun updatePermissionBanner() {
+        val missing = PermissionManager.missing(this)
+        binding.permissionBanner.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
+        binding.textMissingPermissions.text = missing.joinToString { getString(it.nameRes) }
     }
     
     override fun onResume() {
         super.onResume()
 
-        // onResume에서 권한 상태 재확인
-        logCurrentPermissionStatus()
+        // 권한 창이나 시스템 설정에서 돌아왔을 때 다시 읽는다
+        updatePermissionBanner()
+        
+        showRingScreenIfRinging()
     }
     
     /**
-     * Android 14+ 풀스크린 인텐트 권한 확인 및 요청
-     * 한 번만 설정하면 모든 알람에서 자동으로 풀스크린이 작동함
+     * 알림 권한이 없으면 알림도 전체 화면도 뜨지 않는다. 울리는 동안 앱을 열면 해제 화면으로 잇는다.
      */
-    private fun checkFullScreenIntentPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { // Android 14+
-            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            
-            if (!notificationManager.canUseFullScreenIntent()) {
-                showFullScreenIntentPermissionDialog()
-            }
+    private fun showRingScreenIfRinging() {
+        if (AlarmRingService.isRinging()) {
+            startActivity(AlarmFullScreenActivity.createIntent(this))
         }
     }
-    
-    private fun showFullScreenIntentPermissionDialog() {
-        AlertDialog.Builder(this)
-            .setTitle("🐱 메리 캐릭터 풀스크린 알람 설정")
-            .setMessage(
-                "메리가 알람 시간에 자동으로 나타나려면 권한이 필요해요!\n\n" +
-                "다음 화면에서 '풀스크린 인텐트' 권한을 허용해주세요.\n" +
-                "한 번만 설정하면 모든 알람에서 작동합니다. 🎉"
-            )
-            .setPositiveButton("설정하러 가기") { _, _ ->
-                openFullScreenIntentSettings()
-            }
-            .setNegativeButton("나중에") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .setCancelable(false)
-            .show()
-    }
-    
-    private fun openFullScreenIntentSettings() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
-                    data = android.net.Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-            }
-        } catch (e: Exception) {
-            // Fallback: 앱 정보 화면으로 이동
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = android.net.Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
-        }
-    }
-    
 }

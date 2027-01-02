@@ -2,7 +2,6 @@ package com.semo.alarm.ui.adapters
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -16,7 +15,7 @@ class MixedTimerAdapter(
     private val onCategoryClicked: (TimerCategory) -> Unit,
     private val onCategoryDeleteClicked: (TimerCategory) -> Unit,
     private val onTimerClicked: (TimerTemplate) -> Unit,
-    private val onTimerLongClicked: (TimerTemplate) -> Unit,
+    private val onTimerEditClicked: (TimerTemplate) -> Unit,
     private val onTimerDeleteClicked: (TimerTemplate) -> Unit,
     private val onTimerResetClicked: (TimerTemplate) -> Unit
 ) : ListAdapter<MixedTimerItem, RecyclerView.ViewHolder>(MixedTimerDiffCallback()) {
@@ -66,7 +65,7 @@ class MixedTimerAdapter(
         fun bind(category: TimerCategory, templateCount: Int) {
             binding.apply {
                 tvCategoryName.text = category.name
-                tvTemplateCount.text = "${templateCount}개"
+                tvTemplateCount.text = root.context.getString(R.string.category_timer_count, templateCount)
 
                 // 기본 카테고리는 삭제 버튼 숨기기
                 btnDeleteCategory.visibility = if (category.isDefault) {
@@ -92,66 +91,13 @@ class MixedTimerAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(template: TimerTemplate) {
-            binding.apply {
-                // Set template info
-                tvTemplateName.text = template.name
-
-                // Show remaining time if available, otherwise show total duration (same as category timers)
-                if (template.remainingSeconds > 0) {
-                    // 실행 중이거나 일시정지 상태 - 남은 시간 표시
-                    tvDuration.text = formatDuration(template.remainingSeconds)
-                    if (template.isRunning) {
-                        // 실행 중 - 빨간색
-                        tvDuration.setTextColor(ContextCompat.getColor(root.context, com.semo.alarm.R.color.md_theme_error))
-                    } else {
-                        // 일시정지 - 주황색으로 구분
-                        tvDuration.setTextColor(ContextCompat.getColor(root.context, com.semo.alarm.R.color.orange))
-                    }
-                } else {
-                    // 완전 정지 상태 - 초기 설정 시간 표시
-                    tvDuration.text = formatDuration(template.totalDuration)
-                    tvDuration.setTextColor(ContextCompat.getColor(root.context, com.semo.alarm.R.color.md_theme_onSurfaceVariant))
-                }
-
-                // Set category icon for independent timers
-                tvCategoryIcon.text = "🔥"  // 독립 타이머 구분용 아이콘
-
-                // Set refresh button state - 일시정지 상태에서도 새로고침 가능
-                btnRefreshTimer.isEnabled = true
-                btnRefreshTimer.alpha = 1.0f
-
-                // Set refresh button click listener - 일시정지 상태에서도 새로고침 가능
-                btnRefreshTimer.setOnClickListener {
-                    onTimerResetClicked(template)
-                }
-
-                // 카테고리 타이머와 동일한 클릭 동작: 실행중=일시정지, 정지=시작
-                root.setOnClickListener {
-                    onTimerClicked(template)
-                }
-
-                // 롱클릭으로 편집 (카테고리 타이머와 동일)
-                root.setOnLongClickListener {
-                    onTimerLongClicked(template)
-                    true
-                }
-
-                // 삭제 버튼 표시 (카테고리 타이머와 동일)
-                btnDeleteTemplate.setOnClickListener {
-                    onTimerDeleteClicked(template)
-                }
-            }
-        }
-
-        private fun formatDuration(seconds: Int): String {
-            val minutes = seconds / 60
-            val remainingSeconds = seconds % 60
-
-            return when {
-                minutes == 0 -> "${remainingSeconds}초"
-                remainingSeconds == 0 -> "${minutes}분"
-                else -> "${minutes}분 ${remainingSeconds}초"
-            }
+            binding.bindTimer(
+                template,
+                onStartPause = onTimerClicked,
+                onReset = onTimerResetClicked,
+                onEdit = onTimerEditClicked,
+                onDelete = onTimerDeleteClicked
+            )
         }
     }
 }

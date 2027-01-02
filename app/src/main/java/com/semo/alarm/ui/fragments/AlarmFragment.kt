@@ -5,9 +5,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.semo.alarm.R
 import com.semo.alarm.data.entities.Alarm
 import com.semo.alarm.databinding.FragmentAlarmBinding
 import com.semo.alarm.ui.activities.AddEditAlarmActivity
@@ -37,7 +40,7 @@ class AlarmFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         
         setupRecyclerView()
-        setupFab()
+        setupAddButtons()
         observeAlarms()
     }
     
@@ -64,45 +67,39 @@ class AlarmFragment : Fragment() {
         }
     }
     
-    private fun setupFab() {
-        binding.fabAddAlarm.setOnClickListener {
-            val intent = Intent(requireContext(), AddEditAlarmActivity::class.java)
-            startActivity(intent)
+    private fun setupAddButtons() {
+        val openAddScreen = View.OnClickListener {
+            startActivity(Intent(requireContext(), AddEditAlarmActivity::class.java))
         }
+        binding.fabAddAlarm.setOnClickListener(openAddScreen)
+        binding.buttonAddFirstAlarm.setOnClickListener(openAddScreen)
     }
     
     private fun observeAlarms() {
         try {
             viewModel.allAlarms.observe(viewLifecycleOwner) { alarms ->
                 alarmAdapter.submitList(alarms)
-                updateAlarmCount(alarms.size)
+                binding.alarmCountText.text =
+                    getString(R.string.alarm_active_count, alarms.count { it.isActive })
                 
-                if (alarms.isEmpty()) {
-                    binding.emptyStateLayout.visibility = View.VISIBLE
-                    binding.recyclerViewAlarms.visibility = View.GONE
-                } else {
-                    binding.emptyStateLayout.visibility = View.GONE
-                    binding.recyclerViewAlarms.visibility = View.VISIBLE
-                }
+                // 추가 버튼은 빈 상태의 버튼과 떠 있는 버튼 가운데 하나만 보인다
+                binding.emptyStateLayout.isVisible = alarms.isEmpty()
+                binding.recyclerViewAlarms.isVisible = alarms.isNotEmpty()
+                binding.fabAddAlarm.isVisible = alarms.isNotEmpty()
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
     
-    private fun updateAlarmCount(count: Int) {
-        val activeCount = count // 나중에 isActive로 필터링 가능
-        binding.alarmCountText.text = "활성 알람 ${activeCount}개"
-    }
-    
     private fun showDeleteConfirmDialog(alarm: Alarm) {
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("알람 삭제")
-            .setMessage("'${alarm.label.ifEmpty { "알람" }}'을(를) 삭제하시겠습니까?")
-            .setPositiveButton("삭제") { _, _ ->
+        MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_SemoR_Dialog_Destructive)
+            .setTitle(R.string.alarm_delete_title)
+            .setMessage(getString(R.string.alarm_delete_message, alarm.label.ifEmpty { "알람" }))
+            .setPositiveButton(R.string.btn_delete) { _, _ ->
                 viewModel.deleteAlarm(alarm)
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
     

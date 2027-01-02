@@ -1,6 +1,5 @@
 package com.semo.alarm.ui.fragments
 
-import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +10,11 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.CompositeDateValidator
+import com.google.android.material.datepicker.DateValidatorPointBackward
+import com.google.android.material.datepicker.DateValidatorPointForward
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.semo.alarm.R
 import com.semo.alarm.data.entities.AlarmHistory
 import com.semo.alarm.ui.adapters.RecentAlarmsAdapter
@@ -59,9 +63,14 @@ class DailyReportFragment : Fragment() {
         updateDateDisplay()
         
         // 날짜 선택기 클릭 리스너
-        dateSelector.setOnClickListener {
-            showDatePickerDialog()
+        view.findViewById<View>(R.id.cardDateSelector).setOnClickListener {
+            showDatePicker()
         }
+        
+        // 화면을 돌리면 창은 되살아나지만 리스너는 사라진다
+        @Suppress("UNCHECKED_CAST")
+        (childFragmentManager.findFragmentByTag(DATE_PICKER_TAG) as? MaterialDatePicker<Long>)
+            ?.let { listenToDatePicker(it) }
     }
     
     private fun setupRecyclerView() {
@@ -98,31 +107,50 @@ class DailyReportFragment : Fragment() {
         }
     }
     
-    private fun showDatePickerDialog() {
-        val currentDate = calendar.time
-        val minDate = Calendar.getInstance().apply {
-            time = currentDate
-            add(Calendar.DAY_OF_YEAR, -maxDaysBack)
-        }
+    private fun showDatePicker() {
+        if (childFragmentManager.findFragmentByTag(DATE_PICKER_TAG) != null) return
         
-        val datePickerDialog = DatePickerDialog(
-            requireContext(),
-            { _, year, month, dayOfMonth ->
-                calendar.set(year, month, dayOfMonth)
-                updateDateDisplay()
-                loadRecentAlarms(calendar.time)
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
+        val earliest = (calendar.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -maxDaysBack) }
+        val earliestDay = utcMidnight(earliest)
+        val today = utcMidnight(Calendar.getInstance())
         
-        // 날짜 선택 범위 제한
-        datePickerDialog.datePicker.minDate = minDate.timeInMillis
-        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+        val constraints = CalendarConstraints.Builder()
+            .setStart(earliestDay)
+            .setEnd(today)
+            .setValidator(
+                CompositeDateValidator.allOf(
+                    listOf(DateValidatorPointForward.from(earliestDay), DateValidatorPointBackward.before(today))
+                )
+            )
+            .build()
         
-        datePickerDialog.show()
+        val datePicker = MaterialDatePicker.Builder.datePicker()
+            .setSelection(utcMidnight(calendar))
+            .setCalendarConstraints(constraints)
+            .build()
+        listenToDatePicker(datePicker)
+        datePicker.show(childFragmentManager, DATE_PICKER_TAG)
     }
+    
+    private fun listenToDatePicker(datePicker: MaterialDatePicker<Long>) {
+        datePicker.addOnPositiveButtonClickListener { selectedDay ->
+            val selected = Calendar.getInstance(UTC).apply { timeInMillis = selectedDay }
+            calendar.set(
+                selected.get(Calendar.YEAR),
+                selected.get(Calendar.MONTH),
+                selected.get(Calendar.DAY_OF_MONTH)
+            )
+            updateDateDisplay()
+            loadRecentAlarms(calendar.time)
+        }
+    }
+    
+    /** MaterialDatePicker는 날짜를 그날의 UTC 자정으로 주고받는다. */
+    private fun utcMidnight(day: Calendar): Long =
+        Calendar.getInstance(UTC).apply {
+            clear()
+            set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH))
+        }.timeInMillis
     
     private fun updateDateDisplay() {
         dateSelector.text = dateFormat.format(calendar.time)
@@ -134,5 +162,10 @@ class DailyReportFragment : Fragment() {
     
     private fun deleteAlarmHistory(alarmHistory: AlarmHistory) {
         reportViewModel.deleteAlarmHistory(alarmHistory)
+    }
+    
+    private companion object {
+        const val DATE_PICKER_TAG = "date_picker"
+        val UTC: TimeZone = TimeZone.getTimeZone("UTC")
     }
 }

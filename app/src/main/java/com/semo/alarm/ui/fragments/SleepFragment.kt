@@ -6,11 +6,15 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.semo.alarm.R
 import com.semo.alarm.databinding.FragmentSleepBinding
 import com.semo.alarm.ui.adapters.SnoringRecordingAdapter
 import com.semo.alarm.ui.viewmodels.SleepViewModel
@@ -95,6 +99,10 @@ class SleepFragment : Fragment() {
                 startElapsedTimeUpdates()
             } else {
                 stopElapsedTimeUpdates()
+                // 화면이 떠 있는 동안 알림의 기상 버튼으로 끝난 경우
+                if (sleepViewModel.sleepTrackingState.value == SleepTrackingState.TRACKING) {
+                    sleepViewModel.refreshTrackingState()
+                }
             }
         }
         
@@ -108,10 +116,11 @@ class SleepFragment : Fragment() {
                 val wakeupTime = if (summary.wakeupTime != null) {
                     bedtimeFormat.format(Date(summary.wakeupTime))
                 } else {
-                    "진행 중"
+                    getString(R.string.sleep_in_progress)
                 }
                 
-                binding.textTodaysSleepTime.text = "$bedtime → $wakeupTime (${summary.sleepDuration})"
+                binding.textTodaysSleepDuration.text = summary.sleepDuration
+                binding.textTodaysSleepTime.text = getString(R.string.sleep_time_range, bedtime, wakeupTime)
                 // 코골이 정보 비활성화
                 // binding.textTodaysSnoring.text = "😴 코골이: ${summary.snoringPercentage}%"
             } else {
@@ -122,10 +131,16 @@ class SleepFragment : Fragment() {
         // 평균 통계 관찰
         sleepViewModel.averageStats.observe(viewLifecycleOwner) { stats ->
             if (stats != null) {
-                binding.textAverageSleep.text = "수면: ${stats.averageSleepDuration}"
+                val hasRecord = stats.recordCount > 0
+                binding.textAverageSleep.isVisible = hasRecord
+                binding.textAverageSleep.text = stats.averageSleepDuration
                 // 코골이 평균 비활성화
                 // binding.textAverageSnoring.text = "코골이: ${stats.averageSnoringPercentage}% (평균)"
-                binding.textRecordCount.text = "기록 개수: ${stats.recordCount}일"
+                binding.textRecordCount.text = if (hasRecord) {
+                    getString(R.string.sleep_record_count, stats.recordCount)
+                } else {
+                    getString(R.string.report_no_record)
+                }
             }
         }
         
@@ -139,43 +154,33 @@ class SleepFragment : Fragment() {
     }
     
     private fun updateUIForTrackingState(state: SleepTrackingState) {
+        val isTracking = state == SleepTrackingState.TRACKING
+        
+        binding.textSleepStatus.setText(
+            when (state) {
+                SleepTrackingState.IDLE -> R.string.sleep_state_idle
+                SleepTrackingState.STARTING -> R.string.sleep_state_starting
+                SleepTrackingState.TRACKING -> R.string.sleep_state_tracking
+                SleepTrackingState.STOPPING -> R.string.sleep_state_stopping
+            }
+        )
+        binding.textSleepStatus.setTextColor(
+            ContextCompat.getColor(
+                requireContext(),
+                if (isTracking) R.color.neon_blue else R.color.md_theme_onSurfaceVariant
+            )
+        )
+        
+        binding.buttonStartSleep.isEnabled = state == SleepTrackingState.IDLE
+        binding.buttonStopSleep.isEnabled = isTracking
+        
         when (state) {
             SleepTrackingState.IDLE -> {
-                binding.textSleepStatus.text = "수면 상태: 대기 중"
-                binding.textElapsedTime.visibility = View.GONE
-                binding.buttonStartSleep.isEnabled = true
-                binding.buttonStartSleep.text = "취침 시작"
-                binding.buttonStartSleep.backgroundTintList = 
-                    android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#00D4FF"))
-                binding.buttonStopSleep.isEnabled = false
-                binding.buttonStopSleep.backgroundTintList = 
-                    android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#6B7280"))
+                binding.textElapsedTime.isVisible = false
                 stopElapsedTimeUpdates()
             }
-            
-            SleepTrackingState.STARTING -> {
-                binding.textSleepStatus.text = "수면 상태: 시작 중..."
-                binding.buttonStartSleep.isEnabled = false
-                binding.buttonStopSleep.isEnabled = false
-            }
-            
-            SleepTrackingState.TRACKING -> {
-                binding.textSleepStatus.text = "수면 상태: 수면 중"
-                binding.textElapsedTime.visibility = View.VISIBLE
-                binding.buttonStartSleep.isEnabled = false
-                binding.buttonStartSleep.backgroundTintList = 
-                    android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#6B7280"))
-                binding.buttonStopSleep.isEnabled = true
-                binding.buttonStopSleep.text = "기상"
-                binding.buttonStopSleep.backgroundTintList = 
-                    android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#00D4FF"))
-            }
-            
-            SleepTrackingState.STOPPING -> {
-                binding.textSleepStatus.text = "수면 상태: 종료 중..."
-                binding.buttonStartSleep.isEnabled = false
-                binding.buttonStopSleep.isEnabled = false
-            }
+            SleepTrackingState.TRACKING -> binding.textElapsedTime.isVisible = true
+            else -> Unit
         }
     }
     
@@ -189,7 +194,7 @@ class SleepFragment : Fragment() {
                     val elapsedHours = (elapsedMillis / (1000 * 60 * 60)).toInt()
                     val elapsedMinutes = ((elapsedMillis % (1000 * 60 * 60)) / (1000 * 60)).toInt()
                     
-                    binding.textElapsedTime.text = "경과 시간: ${elapsedHours}시간 ${elapsedMinutes}분"
+                    binding.textElapsedTime.text = "${elapsedHours}시간 ${elapsedMinutes}분"
                 }
                 
                 handler.postDelayed(this, 60000) // 1분마다 업데이트
@@ -209,25 +214,25 @@ class SleepFragment : Fragment() {
     }
     
     private fun showDeleteSleepConfirmDialog() {
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("수면 기록 삭제")
-            .setMessage("오늘의 수면 기록을 삭제하시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.")
-            .setPositiveButton("삭제") { _, _ ->
+        MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_SemoR_Dialog_Destructive)
+            .setTitle(R.string.sleep_delete_title)
+            .setMessage(R.string.sleep_delete_message)
+            .setPositiveButton(R.string.btn_delete) { _, _ ->
                 sleepViewModel.deleteTodaysSleepRecord()
                 showSnackbar("오늘의 수면 기록이 삭제되었습니다")
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
     
     private fun showDeleteRecordingConfirmDialog(audioFile: AudioFileInfo) {
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_SemoR_Dialog_Destructive)
             .setTitle("녹음 파일 삭제")
             .setMessage("'${audioFile.fileName}' 파일을 삭제하시겠습니까?\n삭제된 파일은 복구할 수 없습니다.")
-            .setPositiveButton("삭제") { _, _ ->
+            .setPositiveButton(R.string.btn_delete) { _, _ ->
                 deleteRecordingFile(audioFile)
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
     
@@ -373,14 +378,11 @@ class SleepFragment : Fragment() {
                 // 사용량이 80% 이상이면 경고 색상
                 if (totalUsage > maxStorage * 0.8) {
                     binding.textStorageUsage.setTextColor(
-                        android.graphics.Color.parseColor("#F44336") // 빨간색
+                        ContextCompat.getColor(requireContext(), R.color.md_theme_error)
                     )
                 } else {
                     binding.textStorageUsage.setTextColor(
-                        androidx.core.content.ContextCompat.getColor(
-                            requireContext(), 
-                            com.semo.alarm.R.color.md_theme_onSurface
-                        )
+                        ContextCompat.getColor(requireContext(), R.color.md_theme_onSurfaceVariant)
                     )
                 }
                 

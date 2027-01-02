@@ -1,35 +1,60 @@
 package com.semo.alarm.ui.activities
 
+import android.content.Context
 import android.content.Intent
 import android.os.*
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Observer
 import com.semo.alarm.R
-import com.semo.alarm.data.entities.Alarm
-import com.semo.alarm.services.AlarmService
-import com.semo.alarm.receivers.AlarmNotificationReceiver
+import com.semo.alarm.services.AlarmRingService
+import com.semo.alarm.services.AlarmRingService.RingingItem
 import com.semo.alarm.character.AlarmCharacterView
 import com.semo.alarm.character.CharacterAnimationManager
 import com.semo.alarm.character.CharacterState
-import com.semo.alarm.character.AnimationType
-import com.semo.alarm.utils.NotificationAlarmManager
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.*
 
+/**
+ * 울리는 알람·타이머를 끄는 전체 화면.
+ *
+ * 무엇을 보여 줄지는 인텐트가 아니라 AlarmRingService가 알려 주는 "지금 울리는 것"을 따른다.
+ * 소리를 내고 있는 항목을 보여 주고, 그것을 끄면 남은 항목으로 넘어가며, 울리는 것이 없으면 닫힌다.
+ */
 @AndroidEntryPoint
 class AlarmFullScreenActivity : AppCompatActivity() {
     
     companion object {
         private const val TAG = "AlarmFullScreenActivity"
-        const val EXTRA_ALARM = "extra_alarm"
-        const val EXTRA_ALARM_ID = "extra_alarm_id"
+        private const val EXTRA_RING_KIND = "extra_ring_kind"
+        private const val EXTRA_RING_ID = "extra_ring_id"
+        
+        /**
+         * 해제 화면을 여는 인텐트. [kind]와 [id]는 알림마다 인텐트를 구분하는 데만 쓴다.
+         */
+        fun createIntent(
+            context: Context,
+            kind: AlarmRingService.Kind? = null,
+            id: Int = -1
+        ): Intent {
+            return Intent(context, AlarmFullScreenActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
+                if (kind != null) {
+                    putExtra(EXTRA_RING_KIND, kind.name)
+                    putExtra(EXTRA_RING_ID, id)
+                }
+            }
+        }
     }
     
     // UI 컴포넌트
@@ -38,14 +63,16 @@ class AlarmFullScreenActivity : AppCompatActivity() {
     private lateinit var characterView: AlarmCharacterView
     private lateinit var dismissButton: Button
     private lateinit var snoozeButton: Button
-    private lateinit var stopButton: Button
     
     // 🐱 메리 캐릭터 애니메이션 시스템
     private lateinit var animationManager: CharacterAnimationManager
     private var phaseTimer: Handler = Handler(Looper.getMainLooper())
     
-    // 알람 데이터
-    private var currentAlarm: Alarm? = null
+    // 지금 화면에 보여 주는 항목
+    private var shownItem: RingingItem? = null
+    
+    // 화면이 가려져 있을 때 울림이 끝나도 바로 닫히도록 화면 수명과 상관없이 지켜본다
+    private val ringingObserver = Observer<List<RingingItem>> { items -> showFrontItem(items) }
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,19 +81,23 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         android.util.Log.d(TAG, "🔥 AlarmFullScreenActivity.onCreate() started!")
         
         setupFullScreenMode()
-        
-        // 특별 처리: 화면 깨우기 시나리오
-        if (intent.getBooleanExtra("WAKE_UP_SCREEN", false)) {
-            android.util.Log.d(TAG, "🔥 Wake-up scenario detected - ensuring screen is active")
-            ensureScreenIsActive()
-        }
+        keepContentClearOfCutout()
+        ignoreBackButton()
+        ensureScreenIsActive()
         
         initializeViews()
-        loadAlarmData()
         setupButtonListeners()
         startAlarmScenario()
         
+        AlarmRingService.ringingItems.observeForever(ringingObserver)
+        
         android.util.Log.d(TAG, "🔥 AlarmFullScreenActivity.onCreate() completed!")
+    }
+    
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        // 이미 떠 있는 화면이 다시 불린 경우. 보여 줄 항목은 서비스 상태가 정하므로 할 일이 없다.
+        setIntent(intent)
     }
     
     private fun setupFullScreenMode() {
@@ -98,6 +129,48 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         
         // 화면 켜짐 유지
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+    
+    /**
+     * 화면을 끝까지 쓰므로 카메라 구멍과 (숨기지 못한 경우의) 시스템 바만큼 내용을 안쪽으로 들인다.
+     * 레이아웃에 적힌 여백에 더한다.
+     *
+     * 창이 카메라 구멍 자리까지 그려지는 Android 15 이상에서만 한다. Android 14 이하에서는 창이 구멍을 피해 놓이고,
+     * Android 10 이하에서는 숨긴 내비게이션 바의 높이도 여백으로 전달되어 여기서 들이면 아래가 그만큼 빈다.
+     */
+    private fun keepContentClearOfCutout() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+
+        val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0) ?: return
+        val baseLeft = root.paddingLeft
+        val baseTop = root.paddingTop
+        val baseRight = root.paddingRight
+        val baseBottom = root.paddingBottom
+        
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                baseLeft + insets.left,
+                baseTop + insets.top,
+                baseRight + insets.right,
+                baseBottom + insets.bottom
+            )
+            WindowInsetsCompat.CONSUMED
+        }
+    }
+    
+    /**
+     * 뒤로 가기로는 닫히지 않는다. 울림은 해제나 스누즈로만 끝난다.
+     * targetSdk 36부터 Android 16 이상에서는 onBackPressed()가 불리지 않으므로 콜백으로 막는다.
+     */
+    private fun ignoreBackButton() {
+        onBackPressedDispatcher.addCallback(object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                android.util.Log.d(TAG, "⬅️ Back ignored while ringing")
+            }
+        })
     }
     
     /**
@@ -164,7 +237,6 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         characterView = findViewById(R.id.alarm_character_view)
         dismissButton = findViewById(R.id.btn_dismiss)
         snoozeButton = findViewById(R.id.btn_snooze)
-        stopButton = findViewById(R.id.btn_stop)
         
         // 🐱 메리 캐릭터 애니메이션 매니저 초기화
         animationManager = CharacterAnimationManager(characterView)
@@ -175,22 +247,21 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         android.util.Log.d(TAG, "✅ Views initialized with AlarmCharacterView")
     }
     
-    private fun loadAlarmData() {
-        currentAlarm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(EXTRA_ALARM, Alarm::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(EXTRA_ALARM)
+    /**
+     * 소리를 내고 있는 항목(목록의 마지막)을 보여 준다. 울리는 것이 없으면 화면을 닫는다.
+     */
+    private fun showFrontItem(items: List<RingingItem>) {
+        val front = items.lastOrNull()
+        if (front == null) {
+            closeScreen()
+            return
         }
+        if (front == shownItem) return
         
-        currentAlarm?.let { alarm ->
-            alarmLabel.text = alarm.label.ifEmpty { "알람" }
-            
-            // 스누즈 버튼 표시 여부
-            if (!alarm.snoozeEnabled) {
-                snoozeButton.visibility = View.GONE
-            }
-        }
+        shownItem = front
+        alarmLabel.text = front.title
+        snoozeButton.visibility = if (front.canSnooze) View.VISIBLE else View.GONE
+        updateTimeDisplay()
     }
     
     private fun setupButtonListeners() {
@@ -200,10 +271,6 @@ class AlarmFullScreenActivity : AppCompatActivity() {
         
         snoozeButton.setOnClickListener {
             handleSnoozeAlarm()
-        }
-        
-        stopButton.setOnClickListener {
-            handleStopAlarm()
         }
     }
     
@@ -249,60 +316,22 @@ class AlarmFullScreenActivity : AppCompatActivity() {
     }
     
     private fun handleDismissAlarm() {
-        stopAlarmScenario()
-        
-        currentAlarm?.let { alarm ->
-            if (alarm.id == -1) {
-                // 타이머 알람인 경우 - NotificationAlarmManager로 알림 제거
-                android.util.Log.d(TAG, "🎯 Timer alarm detected - dismissing via NotificationAlarmManager")
-                val notificationAlarmManager = NotificationAlarmManager(this)
-                notificationAlarmManager.dismissTimerAlarm()
-            } else {
-                // 일반 알람인 경우 - AlarmNotificationReceiver로 처리
-                android.util.Log.d(TAG, "🔔 Regular alarm detected - dismissing via broadcast")
-                val dismissIntent = Intent(this, AlarmNotificationReceiver::class.java).apply {
-                    action = "action_dismiss_notification"
-                    putExtra("alarm_id", alarm.id)
-                }
-                sendBroadcast(dismissIntent)
-            }
-        }
-        
-        android.util.Log.d(TAG, "✅ Alarm dismissed")
-        finish()
+        val item = shownItem ?: return
+        android.util.Log.d(TAG, "Dismiss pressed for ${item.kind} ${item.id}")
+        AlarmRingService.dismiss(this, item.kind, item.id)
     }
     
     private fun handleSnoozeAlarm() {
-        currentAlarm?.let { alarm ->
-            if (alarm.snoozeEnabled) {
-                stopAlarmScenario()
-                
-                // 스누즈 효과: 페이드 아웃
-                characterView.applyFadeEffect(true)
-                
-                // AlarmNotificationReceiver에 스누즈 신호 전송
-                val snoozeIntent = Intent(this, AlarmNotificationReceiver::class.java).apply {
-                    action = "action_snooze_notification"
-                    putExtra("alarm_id", alarm.id)
-                    putExtra("alarm", alarm)
-                }
-                sendBroadcast(snoozeIntent)
-                
-                android.util.Log.d(TAG, "😴 Alarm snoozed")
-                finish()
-            }
-        }
+        val item = shownItem ?: return
+        if (!item.canSnooze) return
+        android.util.Log.d(TAG, "Snooze pressed for ${item.kind} ${item.id}")
+        AlarmRingService.snooze(this, item.id)
     }
     
-    private fun handleStopAlarm() {
+    private fun closeScreen() {
+        if (isFinishing) return
         stopAlarmScenario()
-        
-        // AlarmService 완전 정지
-        val stopIntent = Intent(this, AlarmService::class.java)
-        stopService(stopIntent)
-        
-        android.util.Log.d(TAG, "⏹️ Alarm stopped")
-        finish()
+        finishAndRemoveTask()
     }
     
     /**
@@ -321,14 +350,9 @@ class AlarmFullScreenActivity : AppCompatActivity() {
     
     override fun onDestroy() {
         super.onDestroy()
+        AlarmRingService.ringingItems.removeObserver(ringingObserver)
         stopAlarmScenario()
         android.util.Log.d(TAG, "🗑️ AlarmFullScreenActivity destroyed")
-    }
-    
-    override fun onBackPressed() {
-        // 뒷 버튼 무시 (알람 해제 방지)
-        // 의도적으로 super.onBackPressed() 호출하지 않음
-        android.util.Log.d(TAG, "⬅️ Back button pressed - ignored for alarm safety")
     }
     
 }

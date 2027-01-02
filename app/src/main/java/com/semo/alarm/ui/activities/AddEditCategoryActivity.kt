@@ -4,11 +4,9 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.GridLayoutManager
+import com.semo.alarm.R
 import com.semo.alarm.databinding.ActivityAddEditCategoryBinding
 import com.semo.alarm.data.entities.TimerCategory
-import com.semo.alarm.ui.adapters.IconSelectionAdapter
-import com.semo.alarm.ui.adapters.ColorSelectionAdapter
 import com.semo.alarm.ui.viewmodels.CategoryViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -24,6 +22,7 @@ class AddEditCategoryActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAddEditCategoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars()
         
         // 편집 모드 확인
         editingCategory = intent.getParcelableExtra("category")
@@ -39,7 +38,9 @@ class AddEditCategoryActivity : AppCompatActivity() {
     
     private fun setupUI() {
         binding.toolbar.setNavigationOnClickListener { finish() }
-        binding.toolbar.title = if (editingCategory != null) "카테고리 편집" else "카테고리 추가"
+        binding.toolbar.setTitle(
+            if (editingCategory != null) R.string.category_edit_title else R.string.category_add
+        )
     }
     
     

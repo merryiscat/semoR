@@ -4,8 +4,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import com.semo.alarm.R
+import com.semo.alarm.data.repositories.TodayReport
 import com.semo.alarm.databinding.FragmentReportTodayBinding
 import com.semo.alarm.ui.viewmodels.ReportViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,90 +36,76 @@ class ReportTodayFragment : Fragment() {
         observeViewModel()
     }
     
+    override fun onResume() {
+        super.onResume()
+        // 화면에 들어올 때마다 그 시점의 날짜와 기록으로 다시 계산
+        reportViewModel.loadTodayReport()
+    }
+    
     private fun observeViewModel() {
-        // Observe today's report data
-        reportViewModel.todaysReport.observe(viewLifecycleOwner) { reportData ->
-            if (reportData != null) {
-                updateUI(reportData)
-            } else {
-                // Show placeholder or generate report
-                reportViewModel.generateTodaysReportIfNeeded()
-            }
-        }
+        reportViewModel.todayReport.observe(viewLifecycleOwner) { updateUI(it) }
+    }
+    
+    private fun updateUI(report: TodayReport) {
+        val suggestion = report.averageDailySleepMinutes
+            ?.takeIf { it < ENOUGH_SLEEP_MINUTES }
+            ?.let { "평균 수면 시간이 부족합니다. 30분 일찍 잠자리에 들어보세요." }
+        val hasRecord = report.sleep != null || report.alarmDismissalSeconds != null
         
-        // Observe suggestions
-        reportViewModel.suggestions.observe(viewLifecycleOwner) { suggestions ->
-            if (suggestions.isNullOrEmpty()) {
-                binding.recyclerViewSuggestions.visibility = View.GONE
-                binding.textNoSuggestions.visibility = View.VISIBLE
-            } else {
-                binding.recyclerViewSuggestions.visibility = View.VISIBLE
-                binding.textNoSuggestions.visibility = View.GONE
-                // TODO: Setup suggestions adapter
-            }
+        with(binding) {
+            cardTodaySleep.isVisible = report.sleep != null
+            textTodaySleep.text = report.sleep?.let { formatMinutes(it.durationMinutes) }
+            setStatus(textTodaySleepStatus, report.sleep?.qualityScore?.let { sleepQualityText(it) })
+            
+            cardTodayAlarm.isVisible = report.alarmDismissalSeconds != null
+            textTodayAlarm.text = report.alarmDismissalSeconds?.let { "${it / 60}분 ${it % 60}초" }
+            setStatus(textTodayAlarmStatus, report.alarmDismissalSeconds?.let { if (it <= 120) "빠름" else "보통" })
+            
+            cardSuggestion.isVisible = suggestion != null
+            textSuggestion.text = suggestion
+            
+            // 타이머와 두 점수는 계산할 기록이 쌓이는 곳이 아직 없다
+            textNoRecordNames.text = listOfNotNull(
+                R.string.report_sleep.takeIf { report.sleep == null },
+                R.string.report_alarm.takeIf { report.alarmDismissalSeconds == null },
+                R.string.report_timer,
+                R.string.report_productivity,
+                R.string.report_lifestyle
+            ).joinToString { getString(it) }
+            
+            scrollToday.isVisible = hasRecord || suggestion != null
+            layoutTodayEmpty.isVisible = !scrollToday.isVisible
         }
     }
     
-    private fun updateUI(reportData: com.semo.alarm.data.entities.ReportData) {
-        with(binding) {
-            // 수면 데이터
-            textTodaySleep.text = reportData.getFormattedSleepDuration()
-            textTodaySleepStatus.text = reportData.getSleepQualityText()
-            
-            // 알람 데이터
-            textTodayAlarm.text = reportData.getFormattedDismissalTime()
-            textTodayAlarmStatus.text = if (reportData.alarmDismissalTime <= 120) "빠름" else "보통"
-            
-            // 타이머 데이터
-            textTodayTimer.text = reportData.getFormattedTimerUsage()
-            textTodayTimerStatus.text = when {
-                reportData.timerCompletionRate >= 0.9f -> "우수"
-                reportData.timerCompletionRate >= 0.7f -> "활발"
-                reportData.timerCompletionRate >= 0.5f -> "보통"
-                else -> "개선 필요"
-            }
-            
-            // 생산성 점수
-            val productivityScore = reportData.productivityScore.toInt()
-            textProductivityScore.text = productivityScore.toString()
-            progressProductivity.progress = productivityScore
-            textProductivityGrade.text = "등급: ${reportData.getProductivityGrade()}"
-            
-            // 라이프스타일 점수
-            val lifestyleScore = reportData.lifestyleScore.toInt()
-            textLifestyleScore.text = lifestyleScore.toString()
-            progressLifestyle.progress = lifestyleScore
-            textLifestyleStatus.text = "상태: ${reportData.getLifestyleText()}"
-        }
+    private fun setStatus(view: TextView, status: String?) {
+        view.text = status
+        view.isVisible = status != null
+    }
+    
+    private fun formatMinutes(totalMinutes: Int): String {
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        return if (hours > 0) "${hours}시간 ${minutes}분" else "${minutes}분"
+    }
+    
+    private fun sleepQualityText(score: Float): String = when {
+        score >= 4.5f -> "매우 좋음"
+        score >= 3.5f -> "좋음"
+        score >= 2.5f -> "보통"
+        score >= 1.5f -> "나쁨"
+        else -> "매우 나쁨"
     }
     
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
-}
-
-// Placeholder fragments for other tabs (to be implemented later)
-class ReportWeeklyFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(android.R.layout.simple_list_item_1, container, false).apply {
-            findViewById<android.widget.TextView>(android.R.id.text1).text = "주간 리포트\n\n구현 예정..."
-        }
+    
+    companion object {
+        private const val ENOUGH_SLEEP_MINUTES = 420 // 7시간
     }
 }
 
-class ReportFourWeekFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(android.R.layout.simple_list_item_1, container, false).apply {
-            findViewById<android.widget.TextView>(android.R.id.text1).text = "4주간 리포트\n\n• 4주 요약 통계\n• 주차별 트렌드 차트\n• 생활 패턴 인사이트\n\n85% 메모리 절약 설계\n구현 예정..."
-        }
-    }
-}
-
-class ReportOverallFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(android.R.layout.simple_list_item_1, container, false).apply {
-            findViewById<android.widget.TextView>(android.R.id.text1).text = "종합 리포트\n\n구현 예정..."
-        }
-    }
-}
+/** 아직 만들지 않은 주간·4주간·종합 탭 */
+class ReportPreparingFragment : Fragment(R.layout.fragment_report_preparing)

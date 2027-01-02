@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.semo.alarm.R
+import com.semo.alarm.ui.activities.fitContentInsideSystemBars
 
 /**
  * 세모알 캐릭터 시스템 테스트용 액티비티
@@ -31,6 +32,7 @@ class CharacterTestActivity : AppCompatActivity() {
         
         // 바인딩 설정 - 임시로 character_test_layout를 사용
         setContentView(R.layout.character_test_layout)
+        fitContentInsideSystemBars()
         
         Log.d(TAG, "🐱 CharacterTestActivity created")
         
@@ -149,8 +151,8 @@ class CharacterTestActivity : AppCompatActivity() {
         val statusText = buildString {
             append("${currentState.name}")
             append(" | ${currentAnimation.displayName}")
-            if (isHighlighted) append(" | 💙하이라이트")
-            if (isAnimating) append(" | ▶️재생중")
+            if (isHighlighted) append(" | 하이라이트")
+            if (isAnimating) append(" | 재생 중")
         }
         
         stateDisplay.text = statusText

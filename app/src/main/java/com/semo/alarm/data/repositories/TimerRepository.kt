@@ -51,6 +51,13 @@ class TimerRepository @Inject constructor(
         return templateDao.getTemplateById(id)
     }
     
+    /**
+     * DB에 실행 중으로 적힌 타이머
+     */
+    suspend fun getRunningTemplates(): List<TimerTemplate> {
+        return templateDao.getRunningTemplates()
+    }
+    
     suspend fun getMostUsedTemplates(limit: Int = 5): List<TimerTemplate> {
         return templateDao.getMostUsedTemplates(limit)
     }

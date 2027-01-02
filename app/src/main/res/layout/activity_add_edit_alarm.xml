@@ -1,112 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/md_theme_background"
+    android:orientation="vertical"
     tools:context=".ui.activities.AddEditAlarmActivity">
 
-    <!-- Simple Header -->
-    <androidx.appcompat.widget.Toolbar
+    <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/md_theme_surfaceContainerLow"
-        android:elevation="4dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:title="@string/btn_add"
-        app:titleTextColor="@color/md_theme_onSurface"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/md_theme_onSurface" />
+        app:title="@string/alarm_add" />
 
-    <!-- Main Content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:scrollbars="none"
-        android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@+id/toolbar"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:layout_weight="1"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="@dimen/screen_margin"
+            android:paddingTop="@dimen/space_s"
+            android:paddingEnd="@dimen/screen_margin"
+            android:paddingBottom="@dimen/space_l">
 
-            <!-- 시간 선택 -->
+            <!-- 시각 -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/md_theme_surface"
-                app:strokeColor="@color/md_theme_outlineVariant"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
+
+                <!-- 고른 줄의 바탕. 휠은 가운데 줄이 고른 값이다 -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/touch_target"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="@dimen/card_padding"
+                    android:layout_marginEnd="@dimen/card_padding"
+                    android:background="@drawable/bg_wheel_selection" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/time_wheel_height"
+                    android:layout_gravity="center"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:theme="@style/ThemeOverlay.SemoR.TimeWheel">
 
-                    <LinearLayout
+                    <NumberPicker
+                        android:id="@+id/amPmPicker"
+                        android:layout_width="@dimen/time_wheel_width"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="@dimen/space_s" />
+
+                    <NumberPicker
+                        android:id="@+id/hourPicker"
+                        android:layout_width="@dimen/time_wheel_width"
+                        android:layout_height="match_parent" />
+
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:importantForAccessibility="no"
+                        android:text=":" />
 
-                        <!-- AM/PM을 맨 앞에 배치 -->
-                        <NumberPicker
-                            android:id="@+id/amPmPicker"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="16dp"
-                            android:theme="@style/Material3NumberPickerTheme" />
-
-                        <!-- 시간 NumberPicker -->
-                        <NumberPicker
-                            android:id="@+id/hourPicker"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:theme="@style/Material3NumberPickerTheme" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text=":"
-                            android:textSize="24sp"
-                            android:textColor="@color/md_theme_onSurface"
-                            android:layout_marginHorizontal="4dp" />
-
-                        <!-- 분 NumberPicker -->
-                        <NumberPicker
-                            android:id="@+id/minutePicker"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:theme="@style/Material3NumberPickerTheme" />
-
-                    </LinearLayout>
+                    <NumberPicker
+                        android:id="@+id/minutePicker"
+                        android:layout_width="@dimen/time_wheel_width"
+                        android:layout_height="match_parent" />
 
                 </LinearLayout>
+
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 알람명 입력 -->
+            <!-- 이름 -->
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.SemoR.TextInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:hint="@string/alarm_label"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginTop="@dimen/space_m"
+                android:hint="@string/alarm_label">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/editTextAlarmLabel"
@@ -117,351 +96,314 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- 반복 설정 -->
+            <!-- 반복 -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/md_theme_surface"
-                app:strokeColor="@color/md_theme_outlineVariant"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/space_m">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:clipToPadding="false"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:paddingStart="@dimen/card_padding"
+                    android:paddingTop="@dimen/space_s"
+                    android:paddingEnd="@dimen/card_padding"
+                    android:paddingBottom="@dimen/card_padding">
 
-                    <!-- 제목 -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="요일"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        android:layout_marginBottom="16dp" />
-
-                    <!-- 1줄: 한 번만, 2회 반복, 3회 반복 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginBottom="12dp">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipOnce"
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/alarm_repeat"
+                            android:textAppearance="@style/TextAppearance.SemoR.Heading" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSelectAll"
+                            style="@style/Widget.SemoR.Button.Text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="한 번만"
-                            android:layout_marginEnd="8dp"
-                            android:checked="true"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_select_all" />
 
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipTwice"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDeselectAll"
+                            style="@style/Widget.SemoR.Button.Text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2회 반복"
-                            android:layout_marginEnd="8dp"
-                            style="@style/DayChipStyle" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipThrice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="3회 반복"
-                            style="@style/DayChipStyle" />
+                            android:layout_marginEnd="@dimen/text_button_edge"
+                            android:text="@string/day_clear_all" />
 
                     </LinearLayout>
 
-                    <!-- 2줄: 요일 선택 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginBottom="12dp">
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipMon"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
                             android:layout_weight="1"
-                            android:text="@string/day_monday"
-                            android:layout_marginEnd="2dp"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_monday" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipTue"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
                             android:layout_weight="1"
-                            android:text="@string/day_tuesday"
-                            android:layout_marginEnd="2dp"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_tuesday" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipWed"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
                             android:layout_weight="1"
-                            android:text="@string/day_wednesday"
-                            android:layout_marginEnd="2dp"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_wednesday" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipThu"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
                             android:layout_weight="1"
-                            android:text="@string/day_thursday"
-                            android:layout_marginEnd="2dp"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_thursday" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFri"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
                             android:layout_weight="1"
-                            android:text="@string/day_friday"
-                            android:layout_marginEnd="2dp"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_friday" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipSat"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
                             android:layout_weight="1"
-                            android:text="@string/day_saturday"
-                            android:layout_marginEnd="2dp"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_saturday" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipSun"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/day_sunday"
-                            style="@style/DayChipStyle" />
+                            android:text="@string/day_sunday" />
 
                     </LinearLayout>
 
-                    <!-- 3줄: 전체 선택 / 전체 해제 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
-                        <Button
-                            android:id="@+id/btnSelectAll"
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipOnce"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
-                            android:layout_height="36dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_s"
                             android:layout_weight="1"
-                            android:layout_marginEnd="8dp"
-                            android:text="전체 선택"
-                            android:textSize="12sp"
-                            style="@style/Widget.Material3.Button.OutlinedButton" />
+                            android:checked="true"
+                            android:text="@string/repeat_once" />
 
-                        <Button
-                            android:id="@+id/btnDeselectAll"
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipTwice"
+                            style="@style/Widget.SemoR.Chip.Choice"
                             android:layout_width="0dp"
-                            android:layout_height="36dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_s"
                             android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:text="전체 해제"
-                            android:textSize="12sp"
-                            style="@style/Widget.Material3.Button.OutlinedButton" />
+                            android:text="@string/repeat_twice" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipThrice"
+                            style="@style/Widget.SemoR.Chip.Choice"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/repeat_thrice" />
 
                     </LinearLayout>
 
                 </LinearLayout>
+
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 소리 & 진동 설정 -->
+            <!-- 소리와 진동 -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/md_theme_surface"
-                app:strokeColor="@color/md_theme_outlineVariant"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/space_m">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:clipToPadding="false"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:paddingStart="@dimen/card_padding"
+                    android:paddingTop="@dimen/space_l"
+                    android:paddingEnd="@dimen/card_padding"
+                    android:paddingBottom="@dimen/space_s">
 
-                    <!-- 제목 -->
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="소리 &amp; 진동"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        android:layout_marginBottom="16dp" />
+                        android:text="@string/alarm_sound_and_vibration"
+                        android:textAppearance="@style/TextAppearance.SemoR.Heading" />
 
-                    <!-- 알람음 선택 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:layout_marginTop="@dimen/space_s"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="16dp">
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="알람음"
-                            android:textSize="16sp"
-                            android:textColor="@color/md_theme_onSurface" />
+                            android:text="@string/alarm_sound"
+                            android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
-                        <Button
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/buttonSelectSound"
+                            style="@style/Widget.SemoR.Button.Small.Secondary"
                             android:layout_width="wrap_content"
-                            android:layout_height="40dp"
-                            android:text="기본 알람음"
-                            android:textSize="14sp"
-                            android:paddingHorizontal="16dp"
-                            style="@style/Widget.Material3.Button.OutlinedButton" />
+                            android:layout_height="wrap_content"
+                            android:text="기본 알람음" />
 
                     </LinearLayout>
 
-                    <!-- 볼륨 설정 -->
+                    <!-- 볼륨: 이름과 값, 미리 듣기, 그 아래 한 줄을 다 쓰는 슬라이더 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:layout_marginTop="@dimen/space_s"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="16dp">
+                        android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="볼륨"
-                            android:textSize="16sp"
-                            android:textColor="@color/md_theme_onSurface"
-                            android:layout_marginEnd="16dp" />
-
-                        <SeekBar
-                            android:id="@+id/seekBarVolume"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:max="100"
-                            android:progress="70" />
+                            android:text="@string/alarm_volume"
+                            android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
                         <TextView
                             android:id="@+id/textViewVolumePercent"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_s"
+                            android:layout_marginEnd="@dimen/space_s"
+                            android:layout_weight="1"
+                            android:textAppearance="@style/TextAppearance.SemoR.Value"
+                            tools:text="70%" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/buttonTestVolume"
+                            style="@style/Widget.SemoR.Button.Small.Secondary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="70%"
-                            android:textSize="14sp"
-                            android:textColor="@color/md_theme_onSurface"
-                            android:layout_marginStart="8dp"
-                            android:minWidth="40dp"
-                            android:gravity="end" />
-
-                        <!-- 볼륨 테스트 버튼 -->
-                        <Button
-                            android:id="@+id/buttonTestVolume"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:text="🔊"
-                            android:textSize="12sp"
-                            android:layout_marginStart="8dp"
-                            android:minWidth="40dp"
-                            android:paddingHorizontal="8dp"
-                            android:backgroundTint="@color/neon_blue"
-                            android:textColor="@android:color/black"
-                            style="@style/Widget.Material3.Button" />
+                            android:text="@string/alarm_sound_preview"
+                            app:icon="@drawable/ic_play" />
 
                     </LinearLayout>
 
-                    <!-- 진동 모드 -->
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderVolume"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/slider_edge"
+                        android:layout_marginEnd="@dimen/slider_edge"
+                        android:contentDescription="@string/alarm_volume"
+                        android:stepSize="1"
+                        android:value="70"
+                        android:valueFrom="0"
+                        android:valueTo="100" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/row_height"
+                        android:orientation="horizontal">
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:text="@string/alarm_vibration"
+                            android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="진동 모드"
-                                android:textSize="16sp"
-                                android:textColor="@color/md_theme_onSurface" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="볼륨 0%일 때 자동 활성화"
-                                android:textSize="12sp"
-                                android:textColor="@color/md_theme_onSurfaceVariant"
-                                android:layout_marginTop="2dp" />
-
-                        </LinearLayout>
-
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchVibrationMode"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            style="@style/SemoRSwitchStyle" />
+                            android:contentDescription="@string/alarm_vibration" />
 
                     </LinearLayout>
 
                 </LinearLayout>
+
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- 저장/취소 버튼 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="24dp">
-
-                <Button
-                    android:id="@+id/buttonCancel"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="12dp"
-                    android:text="@string/btn_cancel"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="16dp"
-                    style="@style/Widget.Material3.Button.OutlinedButton" />
-
-                <Button
-                    android:id="@+id/buttonSave"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="@string/btn_save"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:backgroundTint="@color/neon_blue"
-                    android:textColor="@color/day_chip_on_text"
-                    app:cornerRadius="16dp" />
-
-            </LinearLayout>
 
         </LinearLayout>
 
     </ScrollView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <com.google.android.material.divider.MaterialDivider
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_m">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonCancel"
+            style="@style/Widget.SemoR.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_m"
+            android:layout_weight="1"
+            android:text="@string/btn_cancel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonSave"
+            style="@style/Widget.SemoR.Button"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="2"
+            android:text="@string/btn_save" />
+
+    </LinearLayout>
+
+</LinearLayout>

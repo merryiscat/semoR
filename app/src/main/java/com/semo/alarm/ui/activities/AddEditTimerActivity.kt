@@ -1,22 +1,18 @@
 package com.semo.alarm.ui.activities
 
-import android.app.AlertDialog
-import android.content.Intent
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
+import android.content.res.ColorStateList
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.widget.NumberPicker
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.semo.alarm.R
 import com.semo.alarm.databinding.ActivityAddEditTimerBinding
 import com.semo.alarm.data.entities.TimerCategory
@@ -26,6 +22,7 @@ import com.semo.alarm.data.enums.TimerType
 import com.semo.alarm.ui.viewmodels.CustomTimerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class AddEditTimerActivity : AppCompatActivity() {
@@ -53,6 +50,7 @@ class AddEditTimerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAddEditTimerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        fitContentInsideSystemBars()
         
         // Intent에서 데이터 받기
         category = intent.getParcelableExtra("category")
@@ -91,9 +89,9 @@ class AddEditTimerActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
         
         binding.toolbar.title = if (isEditMode) {
-            "타이머 편집"
+            getString(R.string.timer_edit_title)
         } else {
-            if (categoryId == -1) "독립 타이머 추가" else "${category?.name} 타이머 추가"
+            category?.let { getString(R.string.timer_add_in_category, it.name) } ?: getString(R.string.timer_add)
         }
     }
     
@@ -103,7 +101,6 @@ class AddEditTimerActivity : AppCompatActivity() {
             minValue = 0
             maxValue = 23
             value = 0
-            setOnValueChangedListener { _, _, _ -> updateTotalDuration() }
         }
         
         // 분 NumberPicker (0-59) 
@@ -113,7 +110,6 @@ class AddEditTimerActivity : AppCompatActivity() {
             value = 0 // 기본값 0분
             setOnValueChangedListener { _, oldVal, newVal -> 
                 handleMinuteChange(oldVal, newVal)
-                updateTotalDuration() 
             }
         }
         
@@ -124,18 +120,18 @@ class AddEditTimerActivity : AppCompatActivity() {
             value = 0
             setOnValueChangedListener { _, oldVal, newVal -> 
                 handleSecondChange(oldVal, newVal)
-                updateTotalDuration() 
             }
         }
-        
-        // 초기 총 시간 업데이트
-        updateTotalDuration()
     }
     
     private fun setupButtons() {
         // 저장 버튼
         binding.btnSaveTimer.setOnClickListener {
             saveTimer()
+        }
+
+        binding.btnCancel.setOnClickListener {
+            finish()
         }
 
         // 빠른 시간 추가 버튼들 (누적 방식)
@@ -184,96 +180,81 @@ class AddEditTimerActivity : AppCompatActivity() {
       binding.hourPicker.value = newHours
       binding.minutePicker.value = newMinutes
       binding.secondPicker.value = newSeconds
-
-      updateTotalDuration()
   }
     
+    private val volumePercent: Int
+        get() = binding.sliderVolume.value.roundToInt()
+    
     private fun setupSoundAndVibrationSettings() {
-        // 초기 SeekBar 색상 설정 (기본값 70%)
-        updateSeekBarColors(binding.seekBarVolume.progress)
+        binding.buttonTestVolume.setOnClickListener { testVolume() }
+        binding.buttonSelectSound.setOnClickListener { showSoundSelectionDialog() }
         
-        // 볼륨 테스트 버튼 설정
-        setupVolumeTestButton()
-        
-        // 알람음 선택 버튼
-        binding.buttonSelectSound.setOnClickListener {
-            showSoundSelectionDialog()
-        }
-        
-        // 볼륨 SeekBar 설정 - 스마트 볼륨-진동 모드 시스템
-        binding.seekBarVolume.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                binding.textViewVolumePercent.text = "${progress}%"
-                currentVolume = progress / 100f
-                
-                // SeekBar 색상 업데이트
-                updateSeekBarColors(progress)
-                
-                if (fromUser) {
-                    // 볼륨이 0%가 되면 자동으로 진동 모드 활성화 (무음에서 알림 받기 위함)
-                    if (progress == 0) {
-                        binding.switchVibrationMode.isChecked = true
-                        isVibrationEnabled = true
-                    }
-                    // 📍 중요 변경: 볼륨이 올라가도 진동 모드는 자동으로 꺼지지 않음
-                    // 사용자가 진동+소리 동시 사용을 원할 수 있음
-                }
-            }
+        binding.sliderVolume.setLabelFormatter { getString(R.string.alarm_volume_percent, it.roundToInt()) }
+        binding.sliderVolume.addOnChangeListener { _, _, fromUser ->
+            currentVolume = volumePercent / 100f
+            showVolume()
             
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
-        })
+            // 볼륨이 0%가 되면 자동으로 진동을 켠다. 볼륨을 올려도 진동은 스스로 꺼지지 않는다
+            if (fromUser && volumePercent == 0) {
+                binding.switchVibrationMode.isChecked = true
+            }
+        }
+        showVolume()
         
-        // 진동 모드 스위치 - 진동과 소리 독립적 제어
         binding.switchVibrationMode.setOnCheckedChangeListener { _, isChecked ->
             isVibrationEnabled = isChecked
             
-            // 진동을 끄고 소리도 0%인 경우에만 소리를 1%로 설정 (알림 받기 위함)
-            if (!isChecked && binding.seekBarVolume.progress == 0) {
-                binding.seekBarVolume.progress = 1
-                currentVolume = 0.01f
-                binding.textViewVolumePercent.text = "1%"
-                updateSeekBarColors(1)
+            // 소리도 진동도 없는 타이머가 되지 않게 한다
+            if (!isChecked && volumePercent == 0) {
+                binding.sliderVolume.value = 1f
             }
-            // 📍 진동을 켜는 것은 소리에 전혀 영향을 주지 않음 (완전 독립)
         }
     }
     
-    private fun setupVolumeTestButton() {
-        binding.buttonTestVolume.setOnClickListener {
-            testVolume()
+    /** 0%는 소리 없이 진동만 하는 꺼진 상태라 손잡이도 회색이다. */
+    private fun showVolume() {
+        val isSilent = volumePercent == 0
+        binding.textViewVolumePercent.text = if (isSilent) {
+            getString(R.string.alarm_volume_vibrate_only)
+        } else {
+            getString(R.string.alarm_volume_percent, volumePercent)
         }
+        binding.sliderVolume.thumbTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (isSilent) R.color.deep_gray else R.color.neon_blue)
+        )
+    }
+    
+    /** 이름과 저장되는 주소. 빈 주소는 기본 알람음이다. */
+    private val soundChoices by lazy {
+        listOf(
+            "기본 알람음" to "",
+            "기본 벨소리" to RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE).toString(),
+            "알림음" to RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION).toString()
+        )
+    }
+    
+    private fun selectSound(uri: String) {
+        selectedSoundUri = uri
+        binding.buttonSelectSound.text = soundChoices.firstOrNull { it.second == uri }?.first ?: uri
     }
     
     private fun showSoundSelectionDialog() {
-        val soundOptions = arrayOf(
-            "기본 알람음",
-            "기본 벨소리",
-            "알림음", 
-            "음악 파일 선택"
-        )
+        val names = soundChoices.map { it.first } + "음악 파일 선택"
         
-        AlertDialog.Builder(this)
-            .setTitle("알람음 선택")
-            .setItems(soundOptions) { _, which ->
-                when (which) {
-                    0 -> {
-                        selectedSoundUri = ""
-                        binding.buttonSelectSound.text = "기본 알람음"
-                    }
-                    1 -> {
-                        selectedSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE).toString()
-                        binding.buttonSelectSound.text = "기본 벨소리"
-                    }
-                    2 -> {
-                        selectedSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION).toString()
-                        binding.buttonSelectSound.text = "알림음"
-                    }
-                    3 -> {
-                        // 파일 선택 (나중에 구현)
-                        Toast.makeText(this, "음악 파일 선택 기능은 추후 지원될 예정입니다", Toast.LENGTH_SHORT).show()
-                    }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.alarm_sound_choice)
+            .setSingleChoiceItems(
+                names.toTypedArray(),
+                soundChoices.indexOfFirst { it.second == selectedSoundUri }
+            ) { dialog, which ->
+                val choice = soundChoices.getOrNull(which)
+                if (choice != null) {
+                    selectSound(choice.second)
+                } else {
+                    // 파일 선택 (나중에 구현)
+                    Toast.makeText(this, "음악 파일 선택 기능은 추후 지원될 예정입니다", Toast.LENGTH_SHORT).show()
                 }
+                dialog.dismiss()
             }
             .show()
     }
@@ -325,21 +306,6 @@ class AddEditTimerActivity : AppCompatActivity() {
         }
     }
     
-    private fun updateSeekBarColors(progress: Int) {
-        // 진동 모드 (0%) vs 소리 모드 (1%+) 시각적 구분을 위한 색상 업데이트
-        val seekBar = binding.seekBarVolume
-        
-        if (progress == 0) {
-            // 진동 모드: 회색 SeekBar
-            seekBar.thumb = ContextCompat.getDrawable(this, R.drawable.seekbar_thumb_gray)
-            seekBar.progressDrawable = ContextCompat.getDrawable(this, R.drawable.seekbar_progress_gray)
-        } else {
-            // 소리 모드: 네온 블루 SeekBar  
-            seekBar.thumb = ContextCompat.getDrawable(this, R.drawable.seekbar_thumb_neon)
-            seekBar.progressDrawable = ContextCompat.getDrawable(this, R.drawable.seekbar_progress_neon)
-        }
-    }
-    
     private fun setupNewTimer() {
         // 자동 타이머 이름 생성
         lifecycleScope.launch {
@@ -371,49 +337,16 @@ class AddEditTimerActivity : AppCompatActivity() {
             Log.d(TAG, "Loaded time: ${hours}h ${minutes}m ${seconds}s (total: ${totalSeconds}s)")
             
             // 소리 설정
-            selectedSoundUri = template.soundUri
-            currentVolume = template.volume
-            isVibrationEnabled = template.vibrationEnabled
-            
-            // UI 업데이트
-            binding.seekBarVolume.progress = (currentVolume * 100).toInt()
-            binding.textViewVolumePercent.text = "${(currentVolume * 100).toInt()}%"
-            binding.switchVibrationMode.isChecked = isVibrationEnabled
-            
-            updateSeekBarColors(binding.seekBarVolume.progress)
-            updateTotalDuration()
+            selectSound(template.soundUri)
+            // 슬라이더는 범위를 벗어난 값이나 1% 단위가 아닌 값을 받으면 예외를 낸다
+            binding.sliderVolume.value = (template.volume * 100).roundToInt().coerceIn(0, 100).toFloat()
+            binding.switchVibrationMode.isChecked = template.vibrationEnabled
             
             Log.d(TAG, "Template loaded successfully: name=${template.name}, volume=${currentVolume}, vibration=${isVibrationEnabled}")
         } ?: run {
             Log.w(TAG, "No template data found in intent")
             Toast.makeText(this, "편집할 타이머 데이터를 찾을 수 없습니다", Toast.LENGTH_SHORT).show()
         }
-    }
-    
-    private fun updateTotalDuration() {
-        val hours = binding.hourPicker.value
-        val minutes = binding.minutePicker.value  
-        val seconds = binding.secondPicker.value
-        
-        val totalSeconds = hours * 3600 + minutes * 60 + seconds
-        
-        val durationText = when {
-            hours > 0 -> {
-                when {
-                    minutes > 0 && seconds > 0 -> "${hours}시간 ${minutes}분 ${seconds}초"
-                    minutes > 0 -> "${hours}시간 ${minutes}분"
-                    seconds > 0 -> "${hours}시간 ${seconds}초"
-                    else -> "${hours}시간"
-                }
-            }
-            minutes > 0 -> {
-                if (seconds > 0) "${minutes}분 ${seconds}초"
-                else "${minutes}분"
-            }
-            else -> "${seconds}초"
-        }
-        
-        binding.textViewTotalDuration.text = "총 시간: $durationText"
     }
     
     /**

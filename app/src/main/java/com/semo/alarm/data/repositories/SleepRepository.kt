@@ -63,10 +63,6 @@ class SleepRepository @Inject constructor(
         sleepRecordDao.deleteSleepRecordById(id)
     }
     
-    suspend fun finishSleepRecord(id: Long, wakeupTime: Long, totalDuration: Long) {
-        sleepRecordDao.finishSleepRecord(id, wakeupTime, totalDuration)
-    }
-    
     suspend fun updateSnoringData(id: Long, snoringData: String, snoringDetected: Boolean) {
         sleepRecordDao.updateSnoringData(id, snoringData, snoringDetected)
     }
@@ -88,18 +84,12 @@ class SleepRepository @Inject constructor(
         return insertSleepRecord(sleepRecord)
     }
     
+    /**
+     * 수면 기록을 끝낸다. 앱의 기상 버튼과 알림의 기상 버튼이 함께 쓴다.
+     * 이미 끝난 기록이면 값을 바꾸지 않고 그대로 돌려준다.
+     */
     suspend fun stopSleepTracking(sleepRecordId: Long): SleepRecord? {
-        val sleepRecord = getSleepRecordById(sleepRecordId) ?: return null
-        val currentTime = System.currentTimeMillis()
-        val totalDuration = currentTime - sleepRecord.bedtime
-        
-        val updatedRecord = sleepRecord.copy(
-            wakeupTime = currentTime,
-            totalDuration = totalDuration,
-            isActive = false
-        )
-        
-        updateSleepRecord(updatedRecord)
-        return updatedRecord
+        sleepRecordDao.finishSleepRecord(sleepRecordId, System.currentTimeMillis())
+        return getSleepRecordById(sleepRecordId)?.takeIf { it.isCompleted() }
     }
 }
