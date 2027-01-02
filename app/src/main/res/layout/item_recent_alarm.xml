@@ -1,84 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp"
-    android:background="?attr/selectableItemBackground">
+    android:layout_marginBottom="@dimen/space_s">
 
-    <!-- 시간 -->
-    <TextView
-        android:id="@+id/textAlarmTime"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1.5"
-        android:text="07:30"
-        android:textSize="16sp"
-        android:textColor="@color/md_theme_onSurface"
-        android:textStyle="bold"
-        android:gravity="start|center_vertical" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/card_padding"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/space_xs"
+        android:paddingBottom="@dimen/space_m">
 
-    <!-- 라벨 -->
-    <TextView
-        android:id="@+id/textAlarmLabel"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="2"
-        android:text="기상 알람"
-        android:textSize="14sp"
-        android:textColor="@color/md_theme_onSurface"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:gravity="start|center_vertical" />
+        <TextView
+            android:id="@+id/textAlarmTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_l"
+            android:textAppearance="@style/TextAppearance.SemoR.Value"
+            tools:text="07:30" />
 
-    <!-- 타입 -->
-    <com.google.android.material.chip.Chip
-        android:id="@+id/chipAlarmType"
-        android:layout_width="0dp"
-        android:layout_height="32dp"
-        android:layout_weight="1"
-        android:text="알람"
-        android:textSize="12sp"
-        android:textColor="@color/neon_blue"
-        app:chipBackgroundColor="#E6F7FF"
-        app:chipStrokeColor="@color/neon_blue"
-        app:chipStrokeWidth="1dp"
-        app:chipCornerRadius="16dp"
-        app:chipMinHeight="32dp"
-        android:clickable="false"
-        android:focusable="false" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-    <!-- 상태 -->
-    <com.google.android.material.chip.Chip
-        android:id="@+id/chipAlarmStatus"
-        android:layout_width="0dp"
-        android:layout_height="32dp"
-        android:layout_weight="1"
-        android:layout_marginStart="4dp"
-        android:text="완료"
-        android:textSize="12sp"
-        android:textColor="#22C55E"
-        app:chipBackgroundColor="#ECFDF5"
-        app:chipStrokeColor="#22C55E"
-        app:chipStrokeWidth="1dp"
-        app:chipCornerRadius="16dp"
-        app:chipMinHeight="32dp"
-        android:clickable="false"
-        android:focusable="false" />
+            <TextView
+                android:id="@+id/textAlarmLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.SemoR.Body"
+                tools:text="출근 준비" />
 
-    <!-- 삭제 버튼 -->
-    <ImageButton
-        android:id="@+id/buttonDeleteAlarm"
-        android:layout_width="0dp"
-        android:layout_height="32dp"
-        android:layout_weight="0.8"
-        android:layout_marginStart="8dp"
-        android:src="@drawable/ic_delete"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:tint="#EF4444"
-        android:contentDescription="알람 기록 삭제"
-        android:scaleType="fitCenter" />
+            <!-- 종류와 상태 -->
+            <TextView
+                android:id="@+id/textAlarmDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                tools:text="알람 · 스누즈 (2회)" />
 
-</LinearLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonDeleteAlarm"
+            style="@style/Widget.SemoR.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/report_history_delete"
+            app:icon="@drawable/ic_delete" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

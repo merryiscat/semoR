@@ -82,6 +82,13 @@
         <item name="iconTint">@color/text_secondary</item>
     </style>
 
+    <!-- 켜고 끄는 아이콘 버튼(타이머 시작·일시정지). isSelected가 true면 네온 블루, 아니면 회색이다 -->
+    <style name="Widget.SemoR.Button.Icon.Toggle" parent="Widget.Material3.Button.IconButton.Filled">
+        <item name="backgroundTint">@color/choice_background</item>
+        <item name="iconTint">@color/choice_text</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SemoR.Control</item>
+    </style>
+
     <style name="Widget.SemoR.FloatingActionButton" parent="Widget.Material3.FloatingActionButton.Primary">
         <item name="backgroundTint">@color/neon_blue</item>
         <item name="tint">@color/on_neon_blue</item>
@@ -165,6 +172,29 @@
         <item name="android:color">@color/neon_blue_container</item>
     </style>
 
+    <!-- 한 화면 안에서 내용을 바꾸는 위쪽 탭(리포트) -->
+    <style name="Widget.SemoR.TabLayout" parent="Widget.Material3.TabLayout">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="tabMode">fixed</item>
+        <item name="tabGravity">fill</item>
+        <item name="tabIndicatorColor">@color/neon_blue</item>
+        <item name="tabSelectedTextColor">@color/neon_blue</item>
+        <item name="tabTextColor">@color/text_secondary</item>
+        <item name="tabTextAppearance">@style/TextAppearance.SemoR.Label</item>
+    </style>
+
+    <!-- 카드 안에서 누르면 다른 곳이 열리는 한 줄(설정). 카드의 안쪽 여백 대신 줄이 여백을 가져 눌림이 카드 끝까지 찬다 -->
+    <style name="Widget.SemoR.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/row_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/card_padding</item>
+        <item name="android:paddingEnd">@dimen/space_m</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
     <!-- 화면과 아래 버튼 줄을 나누는 가는 선 -->
     <style name="Widget.SemoR.Divider" parent="Widget.Material3.MaterialDivider">
         <item name="dividerColor">@color/md_theme_outlineVariant</item>
@@ -187,7 +217,7 @@
         <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button.Destructive</item>
     </style>
 
-    <!-- AlertDialog.Builder로 만든 창도 같은 면과 모서리로 그린다 -->
+    <!-- MaterialAlertDialogBuilder를 거치지 않은 창도 같은 면과 모서리로 그린다 -->
     <style name="ThemeOverlay.SemoR.Dialog.Plain" parent="ThemeOverlay.Material3.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_dialog</item>
         <item name="android:fontFamily">@font/pretendard</item>
@@ -195,6 +225,17 @@
         <item name="buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+    </style>
+
+    <!-- 날짜를 고르는 창(DatePickerDialog). 시스템이 그리는 창이라 android: 이름으로 준다 -->
+    <style name="ThemeOverlay.SemoR.Dialog.Date" parent="ThemeOverlay.SemoR.Dialog.Plain">
+        <item name="android:datePickerStyle">@style/Widget.SemoR.DatePicker</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SemoR.Dialog.Button</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.SemoR.Dialog.Button.Quiet</item>
+    </style>
+
+    <style name="Widget.SemoR.DatePicker" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@android:color/transparent</item>
     </style>
 
     <style name="Widget.SemoR.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
@@ -234,15 +275,5 @@
         <item name="android:textSize">26sp</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:colorControlNormal">@android:color/transparent</item>
-    </style>
-
-    <!-- ===== 아직 새 스타일을 입히지 않은 화면이 쓰는 이름 ===== -->
-    <style name="SemoRSwitchStyle" parent="Widget.SemoR.Switch" />
-
-    <style name="Material3NumberPickerTheme" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:fontFamily">@font/pretendard_medium</item>
-        <item name="android:textSize">18sp</item>
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:colorControlNormal">@color/md_theme_outline</item>
     </style>
 </resources>

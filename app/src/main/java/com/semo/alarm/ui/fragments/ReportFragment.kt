@@ -1,6 +1,5 @@
 package com.semo.alarm.ui.fragments
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -8,8 +7,10 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayoutMediator
+import com.semo.alarm.R
 import com.semo.alarm.databinding.FragmentReportBinding
 import com.semo.alarm.ui.viewmodels.ReportViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -53,18 +54,16 @@ class ReportFragment : Fragment() {
     }
     
     private fun showReportTypeSelectionDialog() {
-        val reportTypes = arrayOf(
-            ReportType.DAILY.displayName,
-            ReportType.WEEKLY.displayName
-        )
+        val reportTypes = ReportType.values()
         
-        AlertDialog.Builder(requireContext())
-            .setTitle("리포트 타입 선택")
-            .setItems(reportTypes) { _, which ->
-                when (which) {
-                    0 -> switchToReportType(ReportType.DAILY)
-                    1 -> switchToReportType(ReportType.WEEKLY)
-                }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.report_type)
+            .setSingleChoiceItems(
+                reportTypes.map { it.displayName }.toTypedArray(),
+                currentReportType.ordinal
+            ) { dialog, which ->
+                switchToReportType(reportTypes[which])
+                dialog.dismiss()
             }
             .show()
     }
@@ -150,10 +149,7 @@ class ReportPagerAdapter(
         } else {
             when (position) {
                 0 -> ReportTodayFragment()
-                1 -> ReportWeeklyFragment() 
-                2 -> ReportFourWeekFragment()
-                3 -> ReportOverallFragment()
-                else -> ReportTodayFragment()
+                else -> ReportPreparingFragment()
             }
         }
     }

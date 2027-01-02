@@ -1,14 +1,14 @@
 package com.semo.alarm.screenshots
 
+import android.app.Activity
 import android.view.View
+import com.google.android.material.tabs.TabLayout
 import com.semo.alarm.R
 import com.semo.alarm.data.entities.AlarmHistory
 import com.semo.alarm.data.entities.AlarmHistory.AlarmStatus
 import com.semo.alarm.data.entities.AlarmHistory.AlarmType
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowAlertDialog
 import java.time.LocalDate
 
 /** 리포트 탭 */
@@ -17,7 +17,7 @@ class ReportScreenshots : ScreenshotTest() {
     @Test
     fun reportTabEmpty() {
         openTab(R.id.nav_report)
-        waitForText("선택한 날짜에 알람 기록이 없습니다")
+        waitForText("알람 기록이 없습니다")
         capture()
     }
 
@@ -36,16 +36,55 @@ class ReportScreenshots : ScreenshotTest() {
         capture()
     }
 
+    @Test
+    fun reportDate() {
+        val activity = openTab(R.id.nav_report)
+        waitForText("알람 기록이 없습니다")
+        activity.findViewById<View>(R.id.cardDateSelector).performClick()
+        waitForText("확인")
+        capture()
+    }
+
+    @Test
+    fun reportType() {
+        openReportTypes()
+        capture()
+    }
+
     /** 제목을 눌러 주간 리포트로 바꾸면 나오는 오늘 탭 */
     @Test
     fun reportToday() {
         runBlocking { database.sleepRecordDao().insertFiveNights() }
+        openReportTypes()
+        chooseInDialog(1)
+        waitForText("7시간 30분")
+        capture()
+    }
+
+    @Test
+    fun reportTodayEmpty() {
+        openReportTypes()
+        chooseInDialog(1)
+        waitForText("오늘 기록이 없습니다")
+        capture()
+    }
+
+    @Test
+    fun reportWeek() {
+        val activity = openReportTypes()
+        chooseInDialog(1)
+        waitForText("오늘 기록이 없습니다")
+        activity.findViewById<TabLayout>(R.id.tabLayoutReport).run { selectTab(getTabAt(1)) }
+        waitForText("준비 중")
+        capture()
+    }
+
+    private fun openReportTypes(): Activity {
         val activity = openTab(R.id.nav_report)
         waitForText("일반 리포트")
         activity.findViewById<View>(R.id.textReportTitle).performClick()
-        shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(1)
-        waitForText("7시간 30분")
-        capture()
+        waitForText("리포트 종류")
+        return activity
     }
 
     private fun history(time: String, label: String, type: AlarmType, status: AlarmStatus, snoozeCount: Int = 0) =

@@ -1,6 +1,8 @@
 package com.semo.alarm.screenshots
 
+import android.app.Activity
 import android.content.Intent
+import android.view.View
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.RecyclerView
 import com.semo.alarm.R
@@ -27,13 +29,24 @@ class TimerScreenshots : ScreenshotTest() {
 
     @Test
     fun timerTab() {
-        insertTimers()
-        val activity = openTab(R.id.nav_custom_timer)
-        waitForText("카테고리 4개, 독립 타이머 2개")
-        // 독립 타이머가 먼저 뜬 뒤 카테고리가 그 위로 들어와, 그대로 두면 카테고리가 위로 밀려난 채 그려진다
-        activity.findViewById<RecyclerView>(R.id.recyclerViewCategories).scrollToPosition(0)
-        waitForText(workout.name)
+        openTimerTab()
         capture()
+    }
+
+    @Test
+    fun categoryDelete() {
+        openTimerTab().findViewById<RecyclerView>(R.id.recyclerViewCategories)
+            .getChildAt(1).findViewById<View>(R.id.btnDeleteCategory).performClick()
+        waitForText("삭제하시겠습니까")
+        capture()
+    }
+
+    private fun openTimerTab(): Activity {
+        insertTimers()
+        return openTab(R.id.nav_custom_timer).also {
+            waitForText("카테고리 4개, 독립 타이머 2개")
+            waitForText(workout.name)
+        }
     }
 
     @Test
@@ -42,7 +55,25 @@ class TimerScreenshots : ScreenshotTest() {
         open<TimerListActivity> { putExtra("category", workout) }
         waitForText(stretching.name)
         showRunning(stretching, remainingSeconds = 754)
-        waitForText("12분 34초")
+        waitForText("12:34")
+        capture()
+    }
+
+    @Test
+    fun timerListEmpty() {
+        runBlocking { database.timerCategoryDao().insertCategories(listOf(workout)) }
+        open<TimerListActivity> { putExtra("category", workout) }
+        waitForText("설정된 타이머가 없습니다")
+        capture()
+    }
+
+    @Test
+    fun timerDelete() {
+        insertTimers()
+        val activity = open<TimerListActivity> { putExtra("category", workout) }
+        waitForText(stretching.name)
+        activity.findViewById<View>(R.id.btnDeleteTemplate).performClick()
+        waitForText("삭제하시겠습니까")
         capture()
     }
 
@@ -63,18 +94,24 @@ class TimerScreenshots : ScreenshotTest() {
     @Test
     fun timerEditSound() {
         openPlank()
-        scrollTo(R.id.seekBarVolume)
+        scrollTo(R.id.sliderVolume)
         capture()
     }
 
-    private fun openPlank() {
+    @Test
+    fun timerSoundChoice() {
+        openPlank().findViewById<View>(R.id.buttonSelectSound).performClick()
+        waitForText("알람음 선택")
+        capture()
+    }
+
+    private fun openPlank(): Activity {
         insertTimers()
-        open<AddEditTimerActivity> {
+        return open<AddEditTimerActivity> {
             putExtra("category", workout)
             putExtra("templateId", plank.id)
             putExtra("template", plank)
-        }
-        waitForText(plank.name)
+        }.also { waitForText(plank.name) }
     }
 
     @Test

@@ -17,6 +17,7 @@ import android.view.WindowManager
 import android.view.inspector.WindowInspector
 import android.widget.TextView
 import androidx.annotation.IdRes
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -39,6 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowNotificationManager
 import java.io.File
 import java.time.Duration
@@ -117,6 +119,13 @@ abstract class ScreenshotTest {
     /** [text]가 든 글자가 화면에 보일 때까지 기다린다. 끝내 나오지 않으면 실패한다. */
     protected fun waitForText(text: String) {
         waitUntil("'$text' 글자가 화면에 나오기") { shownTexts().any { text in it } }
+    }
+
+    /** 맨 위에 뜬 고르기 창에서 [position]번째 줄을 누른다. */
+    protected fun chooseInDialog(position: Int) {
+        mainLooper.idle()
+        val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        list.performItemClick(list.getChildAt(position), position, list.getItemIdAtPosition(position))
     }
 
     /** [viewId]가 가운데에 오도록 스크롤한다. */

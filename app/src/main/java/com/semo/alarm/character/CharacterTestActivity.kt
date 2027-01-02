@@ -151,8 +151,8 @@ class CharacterTestActivity : AppCompatActivity() {
         val statusText = buildString {
             append("${currentState.name}")
             append(" | ${currentAnimation.displayName}")
-            if (isHighlighted) append(" | 💙하이라이트")
-            if (isAnimating) append(" | ▶️재생중")
+            if (isHighlighted) append(" | 하이라이트")
+            if (isAnimating) append(" | 재생 중")
         }
         
         stateDisplay.text = statusText

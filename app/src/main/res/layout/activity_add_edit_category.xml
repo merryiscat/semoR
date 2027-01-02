@@ -1,84 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_theme_background">
+    android:background="@color/md_theme_background"
+    android:orientation="vertical"
+    tools:context=".ui.activities.AddEditCategoryActivity">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/md_theme_surface"
-        android:elevation="4dp"
-        app:navigationIcon="@drawable/ic_close_white"
-        app:title="카테고리 추가"
-        app:titleTextColor="@color/md_theme_onSurface"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="@string/btn_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/category_add" />
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:orientation="vertical"
-        android:padding="24dp"
-        android:gravity="center_vertical"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
-        app:layout_constraintBottom_toTopOf="@id/layoutButtons"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:layout_weight="1"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_s"
+        android:paddingEnd="@dimen/screen_margin"
+        android:scrollbars="none">
 
-        <!-- 카테고리 이름만 입력 -->
         <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.SemoR.TextInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="카테고리 이름"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+            android:hint="@string/category_name">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etCategoryName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="18sp"
-                android:padding="16dp"
-                android:maxLength="20" />
+                android:inputType="text"
+                android:maxLength="20"
+                android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
-    </LinearLayout>
+    </ScrollView>
 
-    <!-- 버튼들 -->
+    <com.google.android.material.divider.MaterialDivider
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
     <LinearLayout
-        android:id="@+id/layoutButtons"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
-        android:background="@color/md_theme_surface"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_m">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancel"
+            style="@style/Widget.SemoR.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_m"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:text="취소"
-            style="@style/Widget.Material3.Button.OutlinedButton" />
+            android:text="@string/btn_cancel" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
+            style="@style/Widget.SemoR.Button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:text="저장"
-            android:backgroundTint="@color/neon_blue" />
+            android:layout_weight="2"
+            android:text="@string/btn_save" />
 
     </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

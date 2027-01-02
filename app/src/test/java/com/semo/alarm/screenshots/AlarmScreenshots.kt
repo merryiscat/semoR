@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.time.Duration
 
 /** 알람 탭, 알람 추가·편집, 울림 화면 */
@@ -87,24 +88,42 @@ class AlarmScreenshots : ScreenshotTest() {
     /** 위쪽 시각은 견본이 아니라 그릴 때의 시각이다. */
     @Test
     fun alarmRinging() {
+        openRinging(AlarmRingService.Kind.ALARM, wakeUpAlarm.label)
+        capture(settle = AFTER_MERRY_APPEARS)
+    }
+
+    /** 타이머에는 스누즈가 없다. */
+    @Test
+    fun timerRinging() {
+        openRinging(AlarmRingService.Kind.TIMER, "라면")
+        capture(settle = AFTER_MERRY_APPEARS)
+    }
+
+    /** 낮은 화면과 두 줄을 넘는 이름 */
+    @Test
+    @Config(qualifiers = "w320dp-h533dp")
+    fun alarmRingingSmall() {
+        openRinging(AlarmRingService.Kind.ALARM, "병원 예약 확인하고 신분증과 진료 의뢰서를 챙겨서 아홉 시 전에 집에서 나가기")
+        capture(settle = AFTER_MERRY_APPEARS)
+    }
+
+    private fun openRinging(kind: AlarmRingService.Kind, title: String) {
         // 잠긴 기기에서 울리는 상황. 잠겨 있지 않으면 Robolectric의 KeyguardManager가 콜백 없는 호출에서 죽는다.
         shadowOf(application.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
         ringing.value = listOf(
             AlarmRingService.RingingItem(
-                kind = AlarmRingService.Kind.ALARM,
+                kind = kind,
                 id = wakeUpAlarm.id,
-                title = wakeUpAlarm.label,
+                title = title,
                 detail = "",
                 soundUri = "",
                 volume = wakeUpAlarm.volume,
                 vibrate = true,
-                canSnooze = true
+                canSnooze = kind == AlarmRingService.Kind.ALARM
             )
         )
         open<AlarmFullScreenActivity>()
-        waitForText(wakeUpAlarm.label)
-        // 메리가 나타나는 3초가 지나 가만히 있는 모습
-        capture(settle = Duration.ofSeconds(4))
+        waitForText(title)
     }
 
     @After
@@ -114,4 +133,9 @@ class AlarmScreenshots : ScreenshotTest() {
 
     private val ringing: MutableLiveData<List<AlarmRingService.RingingItem>>
         get() = AlarmRingService.ringingItems as MutableLiveData
+
+    private companion object {
+        /** 메리가 나타나는 3초가 지나 가만히 있는 모습 */
+        val AFTER_MERRY_APPEARS: Duration = Duration.ofSeconds(4)
+    }
 }

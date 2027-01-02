@@ -16,9 +16,9 @@
         android:layout_marginEnd="12dp"
         android:src="@drawable/ic_sleep"
         android:background="@drawable/circle_background"
-        android:backgroundTint="#E3F2FD"
+        android:backgroundTint="@color/neon_blue_container"
         android:padding="8dp"
-        app:tint="#00D4FF" />
+        app:tint="@color/neon_blue" />
 
     <!-- 녹음 정보 -->
     <LinearLayout
@@ -41,23 +41,19 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="03:24"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@color/md_theme_onSurface"
-                style="@style/TextAppearance.Material3.BodyLarge" />
+                android:textAppearance="@style/TextAppearance.SemoR.Body" />
 
             <TextView
                 android:id="@+id/textIntensityLevel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="보통"
-                android:textSize="12sp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/on_neon_blue"
                 android:background="@drawable/chip_background_selected"
-                android:backgroundTint="#00D4FF"
+                android:backgroundTint="@color/neon_blue"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                style="@style/TextAppearance.Material3.LabelSmall" />
+                android:textAppearance="@style/TextAppearance.SemoR.Caption" />
 
         </LinearLayout>
 
@@ -73,18 +69,14 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="12초"
-                android:textSize="14sp"
-                android:textColor="@color/md_theme_onSurfaceVariant"
-                style="@style/TextAppearance.Material3.BodyMedium" />
+                android:textAppearance="@style/TextAppearance.SemoR.Secondary" />
 
             <TextView
                 android:id="@+id/textFileSize"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="245KB"
-                android:textSize="12sp"
-                android:textColor="@color/md_theme_onSurfaceVariant"
-                style="@style/TextAppearance.Material3.BodySmall" />
+                android:textAppearance="@style/TextAppearance.SemoR.Caption" />
 
         </LinearLayout>
 
@@ -119,10 +111,10 @@
             app:icon="@drawable/ic_play"
             app:iconSize="24dp"
             app:iconPadding="0dp"
-            app:iconTint="#FFFFFF"
-            app:backgroundTint="#00D4FF"
+            app:iconTint="@color/on_neon_blue"
+            app:backgroundTint="@color/neon_blue"
             app:cornerRadius="24dp"
-            style="@style/Widget.Material3.Button.UnelevatedButton" />
+            style="@style/Widget.SemoR.Button" />
 
     </LinearLayout>
 

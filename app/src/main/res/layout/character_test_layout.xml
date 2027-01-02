@@ -1,243 +1,231 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 세모알 캐릭터 시스템 테스트용 임시 레이아웃 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 개발자가 메리의 움직임을 확인하는 화면. 앱 이름을 길게 누르면 열린다 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp"
-    android:background="@drawable/card_background">
-    
-    <!-- 캐릭터 테스트 섹션 타이틀 -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="🐱 Merry 캐릭터 시스템 테스트"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="@color/neon_blue"
-        android:layout_marginBottom="16dp"
-        android:gravity="center" />
-    
-    <!-- 캐릭터 뷰 영역 -->
-    <com.semo.alarm.character.AlarmCharacterView
-        android:id="@+id/character_merry"
-        android:layout_width="128dp"
-        android:layout_height="128dp"
-        android:layout_gravity="center"
-        android:background="@drawable/circle_background"
-        android:padding="8dp"
-        android:layout_marginBottom="24dp" />
-    
-    <!-- 현재 상태 표시 -->
+    android:layout_height="match_parent"
+    android:background="@color/md_theme_background"
+    android:scrollbars="none">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="16dp">
-        
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_l">
+
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="현재 상태:"
-            android:textSize="14sp"
-            android:textColor="@color/md_theme_onBackground" />
-        
+            android:text="메리 애니메이션"
+            android:textAppearance="@style/TextAppearance.SemoR.Title" />
+
+        <com.semo.alarm.character.AlarmCharacterView
+            android:id="@+id/character_merry"
+            android:layout_width="128dp"
+            android:layout_height="128dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/space_l" />
+
+        <!-- 지금 상태 -->
         <TextView
             android:id="@+id/tv_character_state"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="IDLE"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="@color/neon_blue"
-            android:gravity="end" />
+            android:layout_marginTop="@dimen/space_s"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.SemoR.Secondary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_m">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:text="애니메이션"
+                    android:textAppearance="@style/TextAppearance.SemoR.Heading" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_appearing"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="등장" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_idle"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="대기" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_attention"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="관심끌기" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_spinning"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="회전" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_urgent"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="독촉" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_special"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="특별" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_m">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:text="색 효과"
+                    android:textAppearance="@style/TextAppearance.SemoR.Heading" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_highlight"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="네온 블루" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_fade"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="그레이" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_normal"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="기본" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_m">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:text="알람 시나리오"
+                    android:textAppearance="@style/TextAppearance.SemoR.Heading" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_start_scenario"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:layout_weight="1"
+                        android:text="시작" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_stop_scenario"
+                        style="@style/Widget.SemoR.Button.Small.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="해제" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
     </LinearLayout>
-    
-    <!-- 애니메이션 제어 버튼들 -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="애니메이션 테스트"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:textColor="@color/md_theme_onBackground"
-        android:layout_marginBottom="12dp" />
-    
-    <!-- 첫 번째 버튼 행 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="8dp">
-        
-        <Button
-            android:id="@+id/btn_appearing"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:text="등장"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-        
-        <Button
-            android:id="@+id/btn_idle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:text="대기"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-        
-        <Button
-            android:id="@+id/btn_attention"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:text="관심끌기"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-    </LinearLayout>
-    
-    <!-- 두 번째 버튼 행 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="16dp">
-        
-        <Button
-            android:id="@+id/btn_spinning"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:text="회전 ⭐"
-            android:backgroundTint="@color/neon_blue"
-            android:textColor="@color/md_theme_background"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-        
-        <Button
-            android:id="@+id/btn_urgent"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:text="독촉"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-        
-        <Button
-            android:id="@+id/btn_special"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:text="특별"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-    </LinearLayout>
-    
-    <!-- 효과 제어 버튼들 -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="브랜드 효과 테스트"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:textColor="@color/md_theme_onBackground"
-        android:layout_marginBottom="12dp" />
-    
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="16dp">
-        
-        <Button
-            android:id="@+id/btn_highlight"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:text="네온 블루"
-            android:backgroundTint="@color/neon_blue"
-            android:textColor="@color/md_theme_background"
-            android:textSize="12sp" />
-        
-        <Button
-            android:id="@+id/btn_fade"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:text="그레이 페이드"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-        
-        <Button
-            android:id="@+id/btn_normal"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:text="기본 색상"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-    </LinearLayout>
-    
-    <!-- 시나리오 테스트 -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="알람 시나리오 테스트"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:textColor="@color/md_theme_onBackground"
-        android:layout_marginBottom="12dp" />
-    
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        
-        <Button
-            android:id="@+id/btn_start_scenario"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:text="알람 시작"
-            android:backgroundTint="@color/neon_blue"
-            android:textColor="@color/md_theme_background"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-        
-        <Button
-            android:id="@+id/btn_stop_scenario"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:text="알람 해제"
-            android:backgroundTint="@color/deep_gray"
-            android:textColor="@color/md_theme_onBackground"
-            android:textSize="12sp" />
-    </LinearLayout>
-    
-</LinearLayout>
+
+</ScrollView>

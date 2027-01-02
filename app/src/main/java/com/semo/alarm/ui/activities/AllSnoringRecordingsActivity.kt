@@ -36,7 +36,7 @@ class AllSnoringRecordingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAllSnoringRecordingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        fitContentInsideSystemBars(topBarColor = R.color.md_theme_primary)
+        fitContentInsideSystemBars()
         
         setupUI()
         setupSnoringRecording()
@@ -187,7 +187,9 @@ class AllSnoringRecordingsActivity : AppCompatActivity() {
                 // 사용량이 80% 이상이면 경고 색상
                 if (totalUsage > maxStorage * 0.8) {
                     binding.textStorageUsage.setTextColor(
-                        android.graphics.Color.parseColor("#F44336") // 빨간색
+                        androidx.core.content.ContextCompat.getColor(
+                            this@AllSnoringRecordingsActivity, R.color.md_theme_error
+                        )
                     )
                 } else {
                     binding.textStorageUsage.setTextColor(

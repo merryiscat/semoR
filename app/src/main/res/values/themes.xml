@@ -80,10 +80,12 @@
         <item name="sliderStyle">@style/Widget.SemoR.Slider</item>
         <item name="toolbarStyle">@style/Widget.SemoR.Toolbar</item>
         <item name="bottomNavigationStyle">@style/Widget.SemoR.BottomNavigation</item>
+        <item name="tabStyle">@style/Widget.SemoR.TabLayout</item>
         <item name="materialDividerStyle">@style/Widget.SemoR.Divider</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.SemoR.Dialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.SemoR.Dialog.Plain</item>
         <item name="android:alertDialogTheme">@style/ThemeOverlay.SemoR.Dialog.Plain</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.SemoR.Dialog.Date</item>
     </style>
 
     <!-- 울림 화면 -->
@@ -91,7 +93,7 @@
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowIsTranslucent">false</item>
-        <item name="android:windowBackground">@drawable/fullscreen_alarm_background</item>
+        <item name="android:windowBackground">@color/md_theme_background</item>
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

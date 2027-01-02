@@ -6,12 +6,15 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.semo.alarm.R
 import com.semo.alarm.databinding.ActivityTimerListBinding
 import com.semo.alarm.data.entities.TimerCategory
@@ -61,14 +64,14 @@ class TimerListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityTimerListBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        fitContentInsideSystemBars(topBarColor = R.color.md_theme_surface)
+        fitContentInsideSystemBars()
         
         // 카테고리 정보 받기
         category = intent.getParcelableExtra("category")
         
         setupUI()
         setupRecyclerView()
-        setupFab()
+        setupAddButtons()
         observeTemplates()
         
         // Register broadcast receiver for timer updates
@@ -84,9 +87,7 @@ class TimerListActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
         
         category?.let { cat ->
-            binding.toolbar.title = "${cat.getDisplayName()} 타이머"
-        } ?: run {
-            binding.toolbar.title = "타이머 목록"
+            binding.toolbar.title = getString(R.string.timer_list_title, cat.getDisplayName())
         }
     }
     
@@ -101,45 +102,32 @@ class TimerListActivity : AppCompatActivity() {
         binding.recyclerViewTemplates.apply {
             layoutManager = LinearLayoutManager(this@TimerListActivity)
             adapter = this@TimerListActivity.adapter
+            // 남은 시간이 매초 바뀐다. 바뀔 때마다 줄이 깜박이지 않게 한다
+            (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         }
     }
     
-    private fun setupFab() {
-        binding.fabAddTimer.setOnClickListener {
+    private fun setupAddButtons() {
+        val openAddScreen = View.OnClickListener {
             category?.let { cat ->
                 val intent = Intent(this, AddEditTimerActivity::class.java)
                 intent.putExtra("category", cat)
                 startActivity(intent)
             }
         }
+        binding.fabAddTimer.setOnClickListener(openAddScreen)
+        binding.buttonAddFirstTimer.setOnClickListener(openAddScreen)
     }
     
     private fun observeTemplates() {
         viewModel.templates.observe(this) { templates ->
             adapter.submitList(templates)
             
-            // 빈 상태 처리
-            if (templates.isEmpty()) {
-                showEmptyState()
-            } else {
-                hideEmptyState()
-            }
+            // 추가 버튼은 빈 상태의 버튼과 떠 있는 버튼 가운데 하나만 보인다
+            binding.emptyStateLayout.isVisible = templates.isEmpty()
+            binding.recyclerViewTemplates.isVisible = templates.isNotEmpty()
+            binding.fabAddTimer.isVisible = templates.isNotEmpty()
         }
-    }
-    
-    private fun showEmptyState() {
-        binding.emptyStateLayout.visibility = android.view.View.VISIBLE
-        binding.recyclerViewTemplates.visibility = android.view.View.GONE
-        
-        category?.let { cat ->
-            binding.emptyStateTitle.text = "${cat.name} 타이머가 없습니다"
-            binding.emptyStateMessage.text = "+ 버튼을 눌러 새로운 ${cat.name} 타이머를 만들어보세요"
-        }
-    }
-    
-    private fun hideEmptyState() {
-        binding.emptyStateLayout.visibility = android.view.View.GONE
-        binding.recyclerViewTemplates.visibility = android.view.View.VISIBLE
     }
     
     private fun onTemplateClicked(template: TimerTemplate) {
@@ -161,14 +149,14 @@ class TimerListActivity : AppCompatActivity() {
     }
     
     private fun onDeleteTemplate(template: TimerTemplate) {
-        AlertDialog.Builder(this)
-            .setTitle("템플릿 삭제")
-            .setMessage("'${template.name}' 템플릿을 삭제하시겠습니까?\n삭제된 템플릿은 복구할 수 없습니다.")
-            .setPositiveButton("삭제") { _, _ ->
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_SemoR_Dialog_Destructive)
+            .setTitle(R.string.timer_delete_title)
+            .setMessage(getString(R.string.timer_delete_message, template.name))
+            .setPositiveButton(R.string.btn_delete) { _, _ ->
                 viewModel.deleteTemplate(template.id)
-                Toast.makeText(this, "${template.name} 템플릿이 삭제되었습니다", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "${template.name} 타이머가 삭제되었습니다", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
     

@@ -4,98 +4,93 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
+    android:scrollbars="none"
     tools:context=".ui.fragments.SleepFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_l">
 
-        <!-- 제목 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="수면 추적"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/md_theme_onBackground"
-            android:layout_marginBottom="24dp"
-            style="@style/TextAppearance.Material3.HeadlineSmall" />
+            android:layout_marginBottom="@dimen/space_l"
+            android:text="@string/sleep_title"
+            android:textAppearance="@style/TextAppearance.SemoR.Title" />
 
-        <!-- 수면 상태 카드 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="@dimen/card_padding"
+                android:paddingTop="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding"
+                android:paddingBottom="@dimen/card_padding">
 
-                <!-- 현재 상태 -->
-                <TextView
-                    android:id="@+id/textSleepStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="수면 상태: 대기 중"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="16dp"
-                    style="@style/TextAppearance.Material3.TitleMedium" />
-
-                <!-- 경과 시간 표시 (수면 중일 때만) -->
-                <TextView
-                    android:id="@+id/textElapsedTime"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="경과 시간: 0시간 0분"
-                    android:textSize="16sp"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="20dp"
-                    android:visibility="gone"
-                    style="@style/TextAppearance.Material3.BodyLarge" />
-
-                <!-- 버튼들 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center"
-                    android:weightSum="2">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <!-- 취침 시작 버튼 -->
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/sleep_state"
+                        android:textAppearance="@style/TextAppearance.SemoR.Heading" />
+
+                    <TextView
+                        android:id="@+id/textSleepStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                        tools:text="수면 중" />
+
+                </LinearLayout>
+
+                <!-- 잠든 뒤 지난 시간. 수면 중에만 보인다 -->
+                <TextView
+                    android:id="@+id/textElapsedTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:visibility="gone"
+                    android:textAppearance="@style/TextAppearance.SemoR.Value.Large"
+                    tools:text="3시간 20분"
+                    tools:visibility="visible" />
+
+                <!-- 누를 수 있는 쪽만 네온 블루다 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_l"
+                    android:orientation="horizontal">
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/buttonStartSleep"
                         android:layout_width="0dp"
-                        android:layout_height="56dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
                         android:layout_weight="1"
-                        android:layout_marginEnd="8dp"
-                        android:text="취침 시작"
-                        android:textSize="16sp"
-                        android:backgroundTint="#00D4FF"
-                        android:textColor="#000000"
-                        app:cornerRadius="12dp" />
+                        android:text="@string/sleep_start" />
 
-                    <!-- 기상 버튼 -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/buttonStopSleep"
                         android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:text="기상"
-                        android:textSize="16sp"
-                        android:backgroundTint="#6B7280"
-                        android:textColor="#FFFFFF"
+                        android:layout_height="wrap_content"
                         android:enabled="false"
-                        app:cornerRadius="12dp" />
+                        android:layout_weight="1"
+                        android:text="@string/sleep_stop" />
 
                 </LinearLayout>
 
@@ -103,281 +98,219 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 오늘 수면 요약 카드 -->
+        <!-- 오늘 기록이 있을 때만 보인다 -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardTodaysSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginTop="@dimen/space_m"
             android:visibility="gone"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            tools:visibility="visible">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipToPadding="false"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="@dimen/card_padding"
+                android:paddingTop="@dimen/space_xs"
+                android:paddingEnd="@dimen/card_padding"
+                android:paddingBottom="@dimen/card_padding">
 
-                <!-- 헤더 (제목 + 삭제 버튼) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="12dp">
+                    android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="오늘 수면"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        style="@style/TextAppearance.Material3.TitleMedium" />
+                        android:text="@string/sleep_today"
+                        android:textAppearance="@style/TextAppearance.SemoR.Heading" />
 
-                    <ImageButton
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/buttonDeleteTodaysSleep"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="8dp"
-                        android:src="@drawable/ic_close_white"
-                        android:background="@drawable/delete_button_small"
-                        android:contentDescription="수면 기록 삭제"
-                        android:scaleType="center" />
+                        style="@style/Widget.SemoR.Button.Icon"
+                        android:layout_width="@dimen/touch_target"
+                        android:layout_height="@dimen/touch_target"
+                        android:layout_marginEnd="@dimen/icon_button_edge"
+                        android:contentDescription="@string/sleep_delete_title"
+                        app:icon="@drawable/ic_delete" />
 
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/textTodaysSleepTime"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/textTodaysSleepDuration"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="23:30 - 07:15 (7시간 45분)"
-                    android:textSize="16sp"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="8dp"
-                    style="@style/TextAppearance.Material3.BodyLarge" />
+                    android:textAppearance="@style/TextAppearance.SemoR.Value.Large"
+                    tools:text="7시간 30분" />
 
-                <!-- 코골이 표시 숨김
                 <TextView
-                    android:id="@+id/textTodaysSnoring"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/textTodaysSleepTime"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="코골이: 1시간 12분 (16%)"
-                    android:textSize="16sp"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:visibility="gone"
-                    style="@style/TextAppearance.Material3.BodyLarge" />
-                -->
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                    tools:text="23:30 → 07:00" />
 
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 최근 7일 평균 카드 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            android:layout_marginTop="@dimen/space_m">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="@dimen/card_padding"
+                android:paddingTop="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding"
+                android:paddingBottom="@dimen/card_padding">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="최근 7일 평균"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="12dp"
-                    style="@style/TextAppearance.Material3.TitleMedium" />
+                    android:text="@string/sleep_average"
+                    android:textAppearance="@style/TextAppearance.SemoR.Heading" />
 
                 <TextView
                     android:id="@+id/textAverageSleep"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="수면: 7시간 23분"
-                    android:textSize="16sp"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="8dp"
-                    style="@style/TextAppearance.Material3.BodyLarge" />
-
-                <!-- 평균 코골이 표시 숨김
-                <TextView
-                    android:id="@+id/textAverageSnoring"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="코골이: 14% (평균)"
-                    android:textSize="16sp"
-                    android:textColor="@color/md_theme_onSurface"
-                    android:layout_marginBottom="8dp"
-                    android:visibility="gone"
-                    style="@style/TextAppearance.Material3.BodyLarge" />
-                -->
+                    android:layout_marginTop="@dimen/space_s"
+                    android:textAppearance="@style/TextAppearance.SemoR.Value.Large"
+                    tools:text="6시간 51분" />
 
                 <TextView
                     android:id="@+id/textRecordCount"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="기록 개수: 7일"
-                    android:textSize="14sp"
-                    android:textColor="@color/md_theme_onSurfaceVariant"
-                    style="@style/TextAppearance.Material3.BodyMedium" />
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                    tools:text="기록 5개" />
 
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 코골이 감지 설정 카드 - 숨김 -->
+        <!-- 코골이 감지와 녹음 목록: 기능을 꺼 두어 나타나지 않는다 -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:visibility="gone"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            android:layout_marginTop="@dimen/space_m"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:padding="20dp"
-                android:gravity="center_vertical">
+                android:orientation="vertical"
+                android:paddingStart="@dimen/card_padding"
+                android:paddingTop="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding"
+                android:paddingBottom="@dimen/card_padding">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:text="코골이 감지"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/md_theme_onSurface"
-                        android:layout_marginBottom="4dp"
-                        style="@style/TextAppearance.Material3.TitleMedium" />
+                        android:textAppearance="@style/TextAppearance.SemoR.Heading" />
 
-                    <TextView
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchSnoringDetection"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="수면 중 코골이 패턴을 자동으로 감지합니다"
-                        android:textSize="14sp"
-                        android:textColor="@color/md_theme_onSurfaceVariant"
-                        style="@style/TextAppearance.Material3.BodyMedium" />
+                        android:checked="true"
+                        android:contentDescription="코골이 감지" />
 
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchSnoringDetection"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    app:thumbTint="@color/switch_thumb_selector"
-                    app:trackTint="@color/switch_track_selector" />
 
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 🎙️ 코골이 녹음 기록 카드 - 완전히 숨김 -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardSnoringRecordings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp">
+            android:layout_marginTop="@dimen/space_m"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="@dimen/card_padding"
+                android:paddingTop="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding"
+                android:paddingBottom="@dimen/card_padding">
 
-                <!-- 헤더 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="16dp">
+                    android:orientation="horizontal">
 
-                    <LinearLayout
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="코골이 녹음"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/md_theme_onSurface"
-                            android:layout_marginBottom="4dp"
-                            style="@style/TextAppearance.Material3.TitleMedium" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <TextView
-                                android:id="@+id/textRecordingCount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="3개"
-                                android:textSize="14sp"
-                                android:textColor="@color/md_theme_onSurfaceVariant"
-                                android:layout_marginEnd="8dp"
-                                style="@style/TextAppearance.Material3.BodyMedium" />
-
-                            <TextView
-                                android:id="@+id/textStorageUsage"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="2.3MB / 100MB"
-                                android:textSize="12sp"
-                                android:textColor="@color/md_theme_onSurfaceVariant"
-                                style="@style/TextAppearance.Material3.BodySmall" />
-
-                        </LinearLayout>
-
-                    </LinearLayout>
+                        android:text="코골이 녹음"
+                        android:textAppearance="@style/TextAppearance.SemoR.Heading" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/buttonViewAllRecordings"
+                        style="@style/Widget.SemoR.Button.Text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="전체보기"
-                        android:textSize="12sp"
-                        android:layout_marginStart="12dp"
-                        app:backgroundTint="@color/semo_neon_blue"
-                        app:cornerRadius="8dp"
-                        style="@style/Widget.Material3.Button.UnelevatedButton" />
+                        android:layout_marginEnd="@dimen/text_button_edge"
+                        android:text="전체 보기" />
 
                 </LinearLayout>
 
-                <!-- 최근 녹음 목록 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/textRecordingCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_s"
+                        android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                        tools:text="3개" />
+
+                    <TextView
+                        android:id="@+id/textStorageUsage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                        tools:text="2.3MB / 100MB" />
+
+                </LinearLayout>
+
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recyclerViewSnoringRecordings"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"
-                    tools:listitem="@layout/item_snoring_recording"
-                    tools:itemCount="3" />
+                    tools:itemCount="3"
+                    tools:listitem="@layout/item_snoring_recording" />
 
             </LinearLayout>
 

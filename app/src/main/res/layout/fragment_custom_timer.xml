@@ -4,124 +4,104 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_theme_background"
     tools:context=".ui.fragments.CustomTimerFragment">
 
-    <!-- Header Section (알람과 동일한 구조) -->
     <LinearLayout
         android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="20dp"
         android:gravity="center_vertical"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_m"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_l"
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_s"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="타이머"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:textColor="@color/md_theme_onBackground" />
+                android:text="@string/timer_title"
+                android:textAppearance="@style/TextAppearance.SemoR.Title" />
 
             <TextView
                 android:id="@+id/categoryCountText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="카테고리 0개"
-                android:textSize="14sp"
-                android:textColor="@color/md_theme_onSurfaceVariant"
-                android:layout_marginTop="2dp" />
+                android:layout_marginTop="@dimen/space_xs"
+                android:textAppearance="@style/TextAppearance.SemoR.Secondary"
+                tools:text="카테고리 4개, 독립 타이머 2개" />
 
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAddCategory"
+            style="@style/Widget.SemoR.Button.Small.Secondary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="카테고리+"
-            android:textSize="12sp"
-            style="@style/Widget.Material3.Button.OutlinedButton" />
+            android:contentDescription="@string/category_add"
+            android:text="@string/category"
+            app:icon="@drawable/ic_add" />
 
     </LinearLayout>
 
-    <!-- Categories RecyclerView (알람과 동일한 구조) -->
+    <!-- 카테고리가 먼저, 카테고리 없는 타이머가 그 아래에 온다 -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewCategories"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="100dp"
         android:clipToPadding="false"
+        android:paddingStart="@dimen/screen_margin"
+        android:paddingEnd="@dimen/screen_margin"
+        android:paddingBottom="@dimen/list_bottom_space"
         android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@+id/headerLayout"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/headerLayout"
         tools:listitem="@layout/item_category" />
 
-    <!-- Empty State (알람과 동일한 구조) -->
     <LinearLayout
         android:id="@+id/emptyStateLayout"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:gravity="center"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/list_bottom_space"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toBottomOf="@+id/headerLayout"
+        tools:visibility="visible">
 
         <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
+            android:layout_width="@dimen/empty_icon"
+            android:layout_height="@dimen/empty_icon"
+            android:importantForAccessibility="no"
             android:src="@drawable/ic_timer"
-            android:alpha="0.3"
-            app:tint="@color/md_theme_onSurfaceVariant" />
+            app:tint="@color/deep_gray" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="설정된 카테고리가 없습니다"
-            android:textSize="16sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:layout_marginTop="16dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="첫 번째 카테고리를 추가해보세요"
-            android:textSize="14sp"
-            android:textColor="@color/md_theme_onSurfaceVariant"
-            android:alpha="0.7"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="@dimen/space_l"
+            android:text="@string/msg_no_timers"
+            android:textAppearance="@style/TextAppearance.SemoR.Body"
+            android:textColor="@color/text_secondary" />
 
     </LinearLayout>
 
-    <!-- FloatingActionButton for adding new timer directly -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddTimer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="새 알람 추가"
+        android:layout_margin="@dimen/screen_margin"
+        android:contentDescription="@string/timer_add"
         android:src="@drawable/ic_add"
-        android:backgroundTint="@color/neon_blue"
-        android:tint="@color/day_chip_on_text"
-        app:elevation="6dp"
-        app:pressedTranslationZ="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
